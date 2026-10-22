@@ -22,8 +22,10 @@ PHP: **8.2** (CLI: `/www/server/php/82/bin/php`).
 >   Website: `vhRoot /www/wwwroot/selfstudio/frontend/dist`.
 > - Rewrite lewat `.htaccess` (`autoLoadHtaccess 1`): `backend/public/.htaccess` (Laravel) dan
 >   `frontend/public/.htaccess` (SPA, ikut ter-copy ke `dist` saat build). Keduanya memaksa HTTPS.
-> - SSL: API = Let's Encrypt (DNS TXT manual, habis 19 Jan 2027). Website = wildcard
->   `*.studiopoonya.net` (habis 18 Nov 2026), harus diperbarui sebelum tanggal itu.
+> - SSL: API = Let's Encrypt dari aaPanel (DNS TXT manual, habis 19 Jan 2027, belum otomatis).
+>   Website = Let's Encrypt lewat **acme.sh** (diperpanjang otomatis; cron root `acme.sh --cron`,
+>   cek dengan `~/.acme.sh/acme.sh --list`). Notifikasi harian sertifikat yang mau habis:
+>   `/root/ssl-notify.sh` (config `/root/.ssl-notify.conf`).
 > - Setelah mengubah `.htaccess` atau config LiteSpeed: `/usr/local/lsws/bin/lswsctrl restart` (graceful).
 > - Bagian 5 (Nginx) di bawah **tidak berlaku** untuk server ini.
 
