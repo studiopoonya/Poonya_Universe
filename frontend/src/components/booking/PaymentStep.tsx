@@ -13,7 +13,7 @@ import { useBookingStatus } from '@/hooks/useBookingStatus'
 import PrimaryButton from '@/components/ui/PrimaryButton'
 import StepActions from '@/components/ui/StepActions'
 import QrisPanel from '@/components/ui/QrisPanel'
-import type { BookingPayload, BookingResponse, Quote } from '@/types'
+import type { BookingExtras, BookingPayload, BookingResponse, Quote } from '@/types'
 
 interface Props {
   booking: Partial<BookingPayload> & { time?: string; sessions?: number }
@@ -40,13 +40,27 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
   const [promoInput, setPromoInput]   = useState('')
   const [promoCode, setPromoCode]     = useState('')   // code sent to /quote
   const [method, setMethod]           = useState<'online' | 'onsite'>('online')
+  const [addons, setAddons]           = useState<Record<number, number>>({}) // addon id → qty
   const qc = useQueryClient()
 
-  // Server-side price (weekend price + promo) — the exact amount that will be charged
+  const { data: extras } = useQuery<BookingExtras>({
+    queryKey: ['booking-extras'],
+    queryFn: () => api.get('/booking-extras').then((r) => r.data),
+    staleTime: 5 * 60_000,
+  })
+
+  const chosen = Object.fromEntries(Object.entries(addons).filter(([, q]) => q > 0))
+  const setQty = (id: number, qty: number) => setAddons((a) => ({ ...a, [id]: qty }))
+
+  // Server-side price (weekend price + promo + add-ons) — the exact amount that will be charged
   const { data: quote, isFetching: quoting } = useQuery<Quote>({
-    queryKey: ['quote', booking.studio_id, booking.slot_id, booking.sessions, promoCode],
-    queryFn: () => api.get('/quote', { params: { studio_id: booking.studio_id, slot_id: booking.slot_id, sessions: booking.sessions ?? 1, promo_code: promoCode || undefined } }).then((r) => r.data),
+    queryKey: ['quote', booking.studio_id, booking.slot_id, booking.sessions, promoCode, chosen, booking.customer_email],
+    queryFn: () => api.get('/quote', { params: {
+      studio_id: booking.studio_id, slot_id: booking.slot_id, sessions: booking.sessions ?? 1,
+      promo_code: promoCode || undefined, addons: chosen, email: booking.customer_email,
+    } }).then((r) => r.data),
     enabled: !!booking.studio_id && !!booking.slot_id,
+    placeholderData: (prev) => prev, // keep the last price on screen while an add-on change reloads it
   })
 
   const { data: statusData } = useBookingStatus(bookingResult?.booking_id ?? null)
@@ -54,7 +68,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
   const handlePay = async () => {
     setLoading(true)
     try {
-      const res = await api.post<BookingResponse>('/bookings', { ...booking, promo_code: quote?.promo?.code, payment_method: method })
+      const res = await api.post<BookingResponse>('/bookings', { ...booking, promo_code: quote?.promo?.code, payment_method: method, addons: chosen })
       setResult(res.data)
 
       // 100% promo: already confirmed, nothing to pay (the status poll shows the success screen)
@@ -188,11 +202,11 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
         {bookingResult && (
           <button
             type="button"
-            onClick={() => downloadFile('/bookings/receipt', {}, `Struk-${bookingResult.order_id}.pdf`, { order_id: bookingResult.order_id, email: booking.customer_email })
-              .catch(() => toast.error('Gagal mengunduh struk. Coba lagi dari menu Cek Booking.'))}
+            onClick={() => downloadFile('/bookings/receipt', {}, `Invoice-${bookingResult.order_id}.pdf`, { order_id: bookingResult.order_id, email: booking.customer_email })
+              .catch(() => toast.error('Gagal mengunduh invoice. Coba lagi dari menu Cek Booking.'))}
             className="mt-5 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-ink bg-white text-sm font-extrabold text-ink shadow-cartoon-sm"
           >
-            🧾 Unduh Struk (PDF)
+            🧾 Unduh Invoice (PDF)
           </button>
         )}
       </motion.div>
@@ -219,6 +233,42 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
         <Row label="No. HP"  value={(booking as any).customer_phone ?? '—'} />
       </div>
 
+      {/* Add-ons */}
+      {!bookingResult && !!extras?.addons.length && (
+        <div className="mb-5">
+          <p className="text-[11px] font-extrabold text-gray-400 uppercase tracking-wider mb-2">Tambahan (opsional)</p>
+          <div className="space-y-2">
+            {extras.addons.map((a) => {
+              const qty = addons[a.id] ?? 0
+              return (
+                <div key={a.id} className={`flex items-center gap-3 rounded-2xl border-2 p-3 transition-colors ${qty ? 'border-brand-500 bg-brand-50' : 'border-ink/15 bg-white'}`}>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-extrabold text-ink">{a.name}</p>
+                    {a.description && <p className="text-xs font-semibold text-gray-400">{a.description}</p>}
+                    <p className="text-xs font-bold text-brand-600 mt-0.5">+{formatIDR(a.price)}{a.max_qty > 1 ? ' / pcs' : ''}</p>
+                  </div>
+                  {a.max_qty > 1 ? (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button type="button" aria-label={`Kurangi ${a.name}`} disabled={qty === 0} onClick={() => setQty(a.id, qty - 1)}
+                        className="w-9 h-9 rounded-xl border-2 border-ink bg-white font-extrabold disabled:opacity-30">−</button>
+                      <span className="w-6 text-center text-sm font-extrabold tabular-nums">{qty}</span>
+                      <button type="button" aria-label={`Tambah ${a.name}`} disabled={qty >= a.max_qty} onClick={() => setQty(a.id, qty + 1)}
+                        className="w-9 h-9 rounded-xl border-2 border-ink bg-white font-extrabold disabled:opacity-30">+</button>
+                    </div>
+                  ) : (
+                    <button type="button" role="switch" aria-checked={qty > 0} aria-label={a.name} onClick={() => setQty(a.id, qty ? 0 : 1)}
+                      className={`shrink-0 px-3.5 py-2 rounded-xl border-2 border-ink text-xs font-extrabold ${qty ? 'bg-brand-500 text-white' : 'bg-white text-ink'}`}>
+                      {qty ? '✓ Ditambah' : 'Tambah'}
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          {quote?.addons_error && <p className="text-red-500 text-xs mt-1.5">{quote.addons_error}</p>}
+        </div>
+      )}
+
       {/* Promo code */}
       {!bookingResult && (
         <div className="mb-4">
@@ -226,7 +276,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
             <input
               value={promoInput}
               onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-              placeholder="Kode promo (opsional)"
+              placeholder={extras?.referral ? 'Kode promo / referral teman' : 'Kode promo (opsional)'}
               autoCapitalize="characters"
               className="flex-1 min-w-0 px-4 py-3 rounded-xl bg-surface-subtle border border-transparent text-base md:text-sm font-semibold text-gray-900 placeholder:text-gray-300 focus:outline-none focus:border-brand-500 focus:bg-white uppercase placeholder:normal-case"
             />
@@ -250,7 +300,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
       )}
 
       <div className="bg-brand-50 border border-brand-100 rounded-2xl px-4 md:px-5 py-4 mb-2 md:mb-6 space-y-1.5">
-        {quote && (quote.discount > 0 || quote.is_weekend || quote.sessions > 1) && (
+        {quote && (quote.discount > 0 || quote.is_weekend || quote.sessions > 1 || quote.addons.length > 0) && (
           <div className="flex items-center justify-between gap-3 text-sm text-gray-500">
             <span>
               Harga{quote.is_weekend ? ' weekend' : ''}
@@ -265,6 +315,12 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
             <span>− {formatIDR(quote.discount)}</span>
           </div>
         )}
+        {quote?.addons.map((a) => (
+          <div key={a.addon_id} className="flex items-center justify-between gap-3 text-sm text-gray-500">
+            <span className="min-w-0">{a.name}{a.qty > 1 && <span className="text-gray-400"> ×{a.qty}</span>}</span>
+            <span className="shrink-0">{formatIDR(a.total)}</span>
+          </div>
+        ))}
         <div className="flex items-center justify-between">
           <span className="font-semibold text-gray-700">Total</span>
           <span className="text-xl font-bold text-brand-600">{quote ? formatIDR(quote.total) : '…'}</span>
@@ -315,6 +371,12 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
             </p>
           )}
         </div>
+      )}
+
+      {!bookingResult && extras?.cancellation_policy && (
+        <p className="text-[11px] font-semibold text-gray-400 leading-relaxed mb-4">
+          <span className="font-extrabold text-gray-500">Kebijakan pembatalan:</span> {extras.cancellation_policy} Batalkan lewat menu Cek Booking.
+        </p>
       )}
 
       {bookingResult && statusData?.status === 'pending' && (

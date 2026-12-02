@@ -1,22 +1,31 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'react-hot-toast'
+import { lazy, Suspense } from 'react'
 import PublicLayout from '@/layouts/PublicLayout'
-import AdminLayout  from '@/layouts/AdminLayout'
 import HomePage       from '@/pages/HomePage'
-import BookingPage    from '@/pages/BookingPage'
-import BookingSuccessPage from '@/pages/BookingSuccessPage'
-import CheckBookingPage   from '@/pages/CheckBookingPage'
-import LoginPage      from '@/pages/LoginPage'
-import AdminDashboard from '@/pages/admin/AdminDashboard'
-import AdminStudios   from '@/pages/admin/AdminStudios'
-import AdminBookings  from '@/pages/admin/AdminBookings'
-import AdminSettings  from '@/pages/admin/AdminSettings'
-import AdminAccounts  from '@/pages/admin/AdminAccounts'
-import AdminEmail     from '@/pages/admin/AdminEmail'
-import AdminPromos    from '@/pages/admin/AdminPromos'
-import AdminSchedule  from '@/pages/admin/AdminSchedule'
-import AdminSecurity  from '@/pages/admin/AdminSecurity'
+import PageFallback   from '@/components/ui/PageFallback'
+
+// Everything except the landing page loads on demand, so a customer's first visit doesn't
+// download the whole admin panel (charts, tables, QR/2FA) along with it.
+const BookingPage        = lazy(() => import('@/pages/BookingPage'))
+const BookingSuccessPage = lazy(() => import('@/pages/BookingSuccessPage'))
+const CheckBookingPage   = lazy(() => import('@/pages/CheckBookingPage'))
+const LoginPage      = lazy(() => import('@/pages/LoginPage'))
+const AdminLayout    = lazy(() => import('@/layouts/AdminLayout'))
+const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard'))
+const AdminStudios   = lazy(() => import('@/pages/admin/AdminStudios'))
+const AdminBookings  = lazy(() => import('@/pages/admin/AdminBookings'))
+const AdminSettings  = lazy(() => import('@/pages/admin/AdminSettings'))
+const AdminAccounts  = lazy(() => import('@/pages/admin/AdminAccounts'))
+const AdminEmail     = lazy(() => import('@/pages/admin/AdminEmail'))
+const AdminPromos    = lazy(() => import('@/pages/admin/AdminPromos'))
+const AdminSchedule  = lazy(() => import('@/pages/admin/AdminSchedule'))
+const AdminSecurity  = lazy(() => import('@/pages/admin/AdminSecurity'))
+const AdminAddons    = lazy(() => import('@/pages/admin/AdminAddons'))
+const AdminReports   = lazy(() => import('@/pages/admin/AdminReports'))
+const AdminActivity  = lazy(() => import('@/pages/admin/AdminActivity'))
+const AdminBackup    = lazy(() => import('@/pages/admin/AdminBackup'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -37,6 +46,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <Suspense fallback={<PageFallback />}>
         <Routes>
           {/* Public */}
           <Route element={<PublicLayout />}>
@@ -67,10 +77,15 @@ export default function App() {
             <Route path="promos"        element={<AdminPromos />} />
             <Route path="schedule"      element={<AdminSchedule />} />
             <Route path="security"      element={<AdminSecurity />} />
+            <Route path="addons"        element={<AdminAddons />} />
+            <Route path="reports"       element={<AdminReports />} />
+            <Route path="logs"          element={<AdminActivity />} />
+            <Route path="backup"        element={<AdminBackup />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
       <Toaster
         position="top-center"

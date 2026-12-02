@@ -47,6 +47,8 @@ class ScheduleController extends Controller
                 ->delete();
         });
 
+        \App\Services\Activity::log('schedule.hours', 'Jam operasional diubah');
+
         return response()->json(['message' => 'Jam operasional disimpan. Berlaku mulai besok.', 'slots_rebuilt' => $removed]);
     }
 
@@ -66,6 +68,8 @@ class ScheduleController extends Controller
 
             return $closed;
         });
+
+        \App\Services\Activity::log('schedule.closed', "Tanggal {$data['date']} ditandai libur" . (($data['reason'] ?? null) ? " ({$data['reason']})" : ''));
 
         $existing = Booking::whereIn('status', ['pending', 'onsite', 'confirmed'])
             ->whereHas('slots', fn ($q) => $q->whereDate('date', $data['date']))
@@ -88,6 +92,8 @@ class ScheduleController extends Controller
             // Slots blocked by the holiday come back as regular free slots
             Slot::whereDate('date', $date)->where('status', 'blocked')->update(['status' => 'available']);
         });
+
+        \App\Services\Activity::log('schedule.reopened', "Tanggal {$date} dibuka kembali");
 
         return response()->json(['message' => 'Tanggal dibuka kembali.']);
     }

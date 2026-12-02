@@ -4,6 +4,7 @@ import { Settings2, Copy, Check } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '@/lib/axios'
 import PaymentTestCard from '@/components/admin/PaymentTestCard'
+import PolicyCard from '@/components/admin/PolicyCard'
 
 type Gateway = 'midtrans' | 'xendit'
 
@@ -212,6 +213,8 @@ export default function AdminSettings() {
           </button>
 
           <PaymentTestCard gatewayLabel={saved.payment_gateway === 'xendit' ? 'Xendit' : 'Midtrans'} />
+
+          <PolicyCard />
         </>
       )}
     </div>

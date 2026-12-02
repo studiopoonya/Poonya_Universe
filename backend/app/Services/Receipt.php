@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\Booking;
 use Barryvdh\DomPDF\Facade\Pdf;
 
-/** Payment receipt (struk) as a PDF — only for bookings that are actually paid. */
+/** Invoice PDF with a LUNAS stamp — only for bookings that are actually paid. */
 class Receipt
 {
     public static function available(Booking $booking): bool
@@ -20,7 +20,7 @@ class Receipt
 
     /**
      * Sorts by session in a folder and says whose it is at a glance, e.g.
-     * Struk_2026-10-21_0930_Yodi2_Studio-A-Minimalist.pdf
+     * Invoice_2026-10-21_0930_Yodi2_Studio-A-Minimalist.pdf
      */
     public static function filename(Booking $booking): string
     {
@@ -28,7 +28,7 @@ class Receipt
         $clean = fn (?string $s, int $max) => trim(substr(preg_replace('/[^A-Za-z0-9]+/', '-', \Illuminate\Support\Str::ascii((string) $s)), 0, $max), '-');
 
         return implode('_', array_filter([
-            'Struk',
+            'Invoice',
             $booking->slot?->date ? \Carbon\Carbon::parse($booking->slot->date)->format('Y-m-d') : null,
             $booking->slot ? str_replace(':', '', substr($booking->slot->start_time, 0, 5)) : null,
             $clean($booking->customer_name, 30) ?: 'Customer',
@@ -39,7 +39,7 @@ class Receipt
     /** Raw PDF bytes. */
     public static function render(Booking $booking): string
     {
-        $b = $booking->loadMissing(['studio', 'slot', 'payment', 'promoCode']);
+        $b = $booking->loadMissing(['studio', 'slot', 'payment', 'promoCode', 'addons']);
         $p = $b->payment;
 
         $method = match ($p->method) {
@@ -58,8 +58,11 @@ class Receipt
             'number'   => self::number($b),
             'method'   => $method,
             'subtotal' => $p->amount + (int) $b->discount_amount,
+            'sessionsPrice' => $b->sessionsPrice(),
+            'policy'   => CancellationPolicy::summary(),
             'date'     => \Carbon\Carbon::parse($b->slot->date)->locale('id')->translatedFormat('l, d F Y'),
             'paidAt'   => ($p->paid_at ?? $b->confirmed_at)?->locale('id')->translatedFormat('d F Y, H:i'),
+            'paidDate' => ($p->paid_at ?? $b->confirmed_at ?? now())->locale('id')->translatedFormat('d M Y'),
         ])->setPaper('a5')->setOption('isFontSubsettingEnabled', true)->output();
     }
 

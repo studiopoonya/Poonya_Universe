@@ -4,13 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\{Booking, Slot};
-use App\Services\{Pricing, Receipt, SlotBooker};
+use App\Services\{Activity, CancellationPolicy, Pricing, Receipt, Referral, SlotBooker};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\DB;
 
 /**
  * Customer self-service ("Cek Booking"): look up a booking with Order ID + email,
- * and move it to another slot once, up to 24 hours before the session.
+ * move it to another slot once (up to 24 hours before the session), or cancel it
+ * under the refund policy.
  */
 class ManageBookingController extends Controller
 {
@@ -34,10 +35,10 @@ class ManageBookingController extends Controller
             abort_if($new->id === $booking->slot_id, 422, 'Itu jadwal kamu yang sekarang.');
             abort_if($new->studio_id !== $booking->studio_id, 422, 'Ubah jadwal hanya bisa di studio yang sama.');
 
-            // Paid price must match (e.g. weekday → weekend costs more); the admin handles those by hand
-            $paidBase = $booking->payment->amount + $booking->discount_amount;
+            // Session price must match (e.g. weekday → weekend costs more); the admin handles those by hand.
+            // Add-ons don't depend on the day, so they're left out of the comparison.
             abort_if(
-                Pricing::quote($booking->studio, $new, null, $booking->sessions)['base_price'] !== $paidBase,
+                Pricing::quote($booking->studio, $new, null, $booking->sessions)['base_price'] !== $booking->sessionsPrice(),
                 422,
                 'Harga di jadwal itu berbeda (weekday/weekend). Pilih jadwal dengan harga yang sama atau hubungi admin.'
             );
@@ -55,6 +56,8 @@ class ManageBookingController extends Controller
             $booking->update(['slot_id' => $new->id, 'reschedule_count' => $booking->reschedule_count + 1, 'reminded_at' => null]);
 
             $booking->sendConfirmation('rescheduled');
+            Activity::log('booking.rescheduled', "{$booking->customer_name} mengubah jadwal {$booking->order_id} ke {$new->date} " . substr($new->start_time, 0, 5), $booking,
+                actor: $booking->customer_name . ' (customer)');
 
             return $booking->fresh(['slot', 'studio', 'payment']);
         });
@@ -62,11 +65,25 @@ class ManageBookingController extends Controller
         return response()->json([...$this->present($booking), 'message' => 'Jadwal berhasil diubah. Detail baru sudah dikirim ke email kamu.']);
     }
 
+    /** Cancel under the refund policy; the preview shown on Cek Booking says how much comes back. */
+    public function cancel(Request $request): JsonResponse
+    {
+        $booking = $this->find($request);
+        $refund  = CancellationPolicy::cancel($booking, 'customer');
+
+        return response()->json([
+            ...$this->present($booking->fresh(['slot', 'studio', 'payment', 'addons'])),
+            'message' => $refund > 0
+                ? 'Booking dibatalkan. Refund ' . Receipt::rupiah($refund) . ' akan diproses admin, detailnya sudah dikirim ke email kamu.'
+                : 'Booking dibatalkan.',
+        ]);
+    }
+
     /** PDF receipt — only once the booking is paid. */
     public function receipt(Request $request): \Illuminate\Http\Response
     {
         $booking = $this->find($request);
-        abort_unless(Receipt::available($booking), 422, 'Struk tersedia setelah pembayaran lunas.');
+        abort_unless(Receipt::available($booking), 422, 'Invoice tersedia setelah pembayaran lunas.');
 
         return response(Receipt::render($booking), 200, [
             'Content-Type'        => 'application/pdf',
@@ -82,7 +99,7 @@ class ManageBookingController extends Controller
             'email'    => ['required', 'email'],
         ]);
 
-        $booking = Booking::with(['slot', 'studio', 'payment'])
+        $booking = Booking::with(['slot', 'studio', 'payment', 'addons'])
             ->where('order_id', strtoupper(trim($data['order_id'])))
             ->whereRaw('LOWER(customer_email) = ?', [strtolower(trim($data['email']))])
             ->first();
@@ -106,8 +123,13 @@ class ManageBookingController extends Controller
             'sessions'         => $b->sessions,
             'amount'           => $b->payment?->amount,
             'payment_status'   => $b->payment?->status,
+            'refund_amount'    => $b->payment?->refund_amount,
+            'addons'           => $b->addons->map(fn ($a) => ['name' => $a->name, 'qty' => $a->qty, 'total' => $a->total()])->values(),
             'rescheduled'      => $b->reschedule_count > 0,
             'reschedule_error' => $b->slot ? $b->rescheduleBlockedReason() : 'Booking ini tidak punya jadwal.',
+            'cancel'           => CancellationPolicy::preview($b),
+            'cancellation_policy' => CancellationPolicy::summary(),
+            'referral_code'    => $b->status === 'confirmed' ? Referral::codeFor($b->customer_email)?->code : null,
         ];
     }
 }

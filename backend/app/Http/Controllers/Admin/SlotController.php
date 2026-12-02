@@ -35,6 +35,7 @@ class SlotController extends Controller
         abort_if($slot->status === 'locked', 422, 'Slot sedang dalam proses pembayaran. Coba lagi setelah 15 menit.');
 
         $slot->update(['status' => 'blocked']);
+        \App\Services\Activity::log('schedule.slot_blocked', "Slot {$slot->date} " . substr($slot->start_time, 0, 5) . ' diblokir', $slot);
 
         return response()->json(['message' => 'Slot diblokir.']);
     }
@@ -44,6 +45,7 @@ class SlotController extends Controller
         abort_if($slot->status !== 'blocked', 422, 'Slot tidak sedang diblokir.');
 
         $slot->update(['status' => 'available']);
+        \App\Services\Activity::log('schedule.slot_unblocked', "Slot {$slot->date} " . substr($slot->start_time, 0, 5) . ' dibuka lagi', $slot);
 
         return response()->json(['message' => 'Slot diaktifkan kembali.']);
     }

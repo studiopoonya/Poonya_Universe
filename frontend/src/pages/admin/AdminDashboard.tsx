@@ -8,6 +8,7 @@ import { TrendingUp, CalendarCheck, CheckCircle, Clock, Download } from 'lucide-
 import toast from 'react-hot-toast'
 import { AnimatePresence } from 'framer-motion'
 import CollectCashModal from '@/components/admin/CollectCashModal'
+import ActivityFeed, { type ActivityItem } from '@/components/admin/ActivityFeed'
 import { MonthPicker } from '@/components/ui/DatePicker'
 import type { Booking } from '@/types'
 import api from '@/lib/axios'
@@ -101,6 +102,8 @@ export default function AdminDashboard() {
   const revenueByDay: RevenueDay[] = data?.revenue_by_day ?? []
   const revenueByStudio: RevenueStudio[] = data?.revenue_by_studio ?? []
   const onsiteBookings: Booking[] = data?.onsite_bookings ?? []
+  const activity: ActivityItem[] | null = data?.activity ?? null // null = staff account (admin only)
+  const errors24h: number = data?.errors_24h ?? 0
   const monthLabel = format(parseISO(`${month}-01`), 'MMMM yyyy', { locale: idLocale })
   const periodSub  = isThisMonth ? 'bulan ini' : monthLabel
 
@@ -121,6 +124,17 @@ export default function AdminDashboard() {
           </button>
         </div>
       </div>
+
+      {/* Server errors in the last day (admin only) */}
+      {errors24h > 0 && (
+        <Link
+          to="/admin/logs?level=error"
+          className="flex items-center justify-between gap-3 bg-rose-50 border-2 border-rose-400 rounded-2xl shadow-[3px_3px_0_#fb7185] px-5 py-4"
+        >
+          <p className="text-sm font-extrabold text-rose-700">⚠️ {errors24h} error di server dalam 24 jam terakhir</p>
+          <span className="text-xs font-extrabold text-rose-600 shrink-0">Lihat →</span>
+        </Link>
+      )}
 
       {/* Money waiting to be returned to customers */}
       {stats.pending_refunds > 0 && (
@@ -265,6 +279,20 @@ export default function AdminDashboard() {
               )
             })}
           </div>
+        </div>
+      )}
+
+      {/* What's been happening (admin only) */}
+      {activity && (
+        <div className="bg-white rounded-3xl border-2 border-ink shadow-cartoon overflow-hidden">
+          <div className="px-5 md:px-6 py-4 border-b-2 border-ink flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-extrabold text-ink">📜 Aktivitas Terbaru</p>
+              <p className="text-xs font-semibold text-gray-400">Booking, pembayaran, dan perubahan oleh admin/staff.</p>
+            </div>
+            <Link to="/admin/logs" className="shrink-0 text-xs font-extrabold text-brand-600">Semua log →</Link>
+          </div>
+          <ActivityFeed items={activity} />
         </div>
       )}
 

@@ -152,7 +152,7 @@ aaPanel → App Store → **Supervisor Manager → Add daemon**:
 - Start command: `/www/server/php/82/bin/php artisan queue:work --sleep=3 --tries=3 --max-time=3600`
 - Processes: `1`
 
-## 7. Scheduler (wajib, untuk pengingat H-1, booking kedaluwarsa, dan slot harian)
+## 7. Scheduler (wajib, untuk pengingat H-1, booking kedaluwarsa, slot harian, dan backup harian)
 
 aaPanel → **Cron → Add task**:
 
@@ -166,6 +166,18 @@ aaPanel → **Cron → Add task**:
 3. https://selfstudio.studiopoonya.net/admin/login: login dengan `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 4. **Admin → Email**: status harus "Aktif dari .env server", lalu klik **Kirim Tes**.
 5. **Admin → Settings → Tes Pembayaran**: buat QR Rp100, scan, dan status harus berubah jadi berhasil.
+6. **Admin → Backup & Status**: keempat status harus ✓ (scheduler baru ✓ sekitar 1 menit setelah cron jalan). Klik **Backup Sekarang** sekali.
+
+## 9. Monitoring & backup
+
+- **Uptime monitor (gratis)**: daftar di [UptimeRobot](https://uptimerobot.com) → *Add New Monitor* → tipe **HTTP(s)**, URL `https://api.selfstudio.studiopoonya.net/api/health`, interval 5 menit, lalu pilih kontak email/Telegram. Alamat ini membalas **503** kalau database, queue worker, atau cron mati, jadi kamu dapat notif sebelum customer komplain.
+- **Notif error**: setiap error server dicatat di **Admin → Log Aktivitas** dan dikirim ke email notifikasi admin (maksimal sekali per jam untuk error yang sama). Bisa dimatikan di Settings.
+- **Backup database**: otomatis setiap hari jam 02.30 ke `backend/storage/app/backups/` (disimpan 14 hari). Isi email di **Admin → Backup & Status** supaya salinannya juga dikirim ke luar server. Tambahan yang disarankan: aaPanel → **Database → Backup** ke penyimpanan cloud.
+- **Memulihkan backup**: `gunzip -c backup-YYYY-MM-DD_HHMMSS.sql.gz | mysql -u USER -p NAMA_DATABASE`
+
+## 10. Test otomatis (GitHub Actions)
+
+Setiap `git push`, GitHub menjalankan semua test backend dan build frontend (`.github/workflows/ci.yml`). Lihat hasilnya di tab **Actions** repo. Kalau ada ✗ merah, **jangan deploy dulu**.
 
 **Webhook Midtrans:** pengaturan **Notification URL** di dashboard Midtrans **tidak perlu diubah**, karena akun itu dipakai juga oleh sistem lain. Setiap transaksi dari aplikasi ini otomatis meminta Midtrans mengirim notifikasi juga ke `https://api.selfstudio.studiopoonya.net/api/webhooks/payment/midtrans`. URL itu diambil dari `APP_URL`.
 

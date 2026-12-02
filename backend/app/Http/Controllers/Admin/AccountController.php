@@ -38,7 +38,10 @@ class AccountController extends Controller
         $data['password'] = bcrypt($data['password']);
         if ($data['role'] === 'admin') $data['permissions'] = null;
 
-        return response()->json(User::create($data), 201);
+        $user = User::create($data);
+        \App\Services\Activity::log('account.created', "Akun {$user->role} {$user->name} ({$user->email}) dibuat", $user);
+
+        return response()->json($user, 201);
     }
 
     public function update(Request $request, User $user): JsonResponse
@@ -69,6 +72,8 @@ class AccountController extends Controller
         if (($data['role'] ?? $user->role) === 'admin') $data['permissions'] = null;
 
         $user->update($data);
+        \App\Services\Activity::log('account.updated', "Akun {$user->name} diubah", $user, array_merge(array_keys(array_diff_key($user->getChanges(), ['updated_at' => 1, 'password' => 1])), isset($data['password']) ? ['password diganti'] : []));
+
         return response()->json($user->fresh());
     }
 
@@ -79,6 +84,7 @@ class AccountController extends Controller
 
         $user->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();
         $user->tokens()->delete(); // sign them out everywhere
+        \App\Services\Activity::log('account.2fa_reset', "Verifikasi 2 langkah {$user->name} direset", $user);
 
         return response()->json(['message' => "Verifikasi 2 langkah {$user->name} direset."]);
     }
@@ -93,6 +99,8 @@ class AccountController extends Controller
             'Minimal harus ada 1 admin aktif.'
         );
         $user->delete();
+        \App\Services\Activity::log('account.deleted', "Akun {$user->name} ({$user->email}) dihapus");
+
         return response()->json(['message' => 'Akun dihapus.']);
     }
 }

@@ -86,7 +86,8 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
           key={viewMonth.toISOString()}
           initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.18 }}
-          className="flex gap-2 overflow-x-auto pb-2 mb-5 scrollbar-none -mx-1 px-1"
+          // pt-1/-mt-1: a scroll container also clips vertically, and the picked day is lifted 2px
+          className="flex gap-2 overflow-x-auto pt-1 -mt-1 pb-2 mb-5 scrollbar-none -mx-1 px-1"
         >
           {days.map((d) => (
             <button

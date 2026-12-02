@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import api from '@/lib/axios'
 import DatePicker from '@/components/ui/DatePicker'
 import Select from '@/components/ui/Select'
+import ReferralCard from '@/components/admin/ReferralCard'
 
 interface Promo {
   id: number
@@ -152,6 +153,8 @@ export default function AdminPromos() {
           <Plus className="w-4 h-4" strokeWidth={3} /> Promo Baru
         </button>
       </div>
+
+      <ReferralCard />
 
       {isLoading ? (
         <div className="h-32 rounded-3xl bg-surface-subtle animate-pulse border-2 border-ink" />

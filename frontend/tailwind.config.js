@@ -44,6 +44,13 @@ export default {
         'card-hover': '6px 6px 0px #1A1A2E',
         glass:        '4px 4px 0px #1A1A2E',
       },
+      keyframes: {
+        marquee: { from: { transform: 'translateX(0)' }, to: { transform: 'translateX(-50%)' } },
+        wiggle: { '0%, 100%': { transform: 'rotate(0)' }, '20%, 60%': { transform: 'rotate(14deg)' }, '40%, 80%': { transform: 'rotate(-14deg)' } },
+      },
+      animation: {
+        marquee: 'marquee 28s linear infinite',
+      },
       borderWidth: {
         '3': '3px',
       },

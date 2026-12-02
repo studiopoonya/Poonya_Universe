@@ -19,7 +19,10 @@ class DashboardController extends Controller
         $monthStart = $request->month ? Carbon::createFromFormat('Y-m', $request->month)->startOfMonth() : now()->startOfMonth();
         $monthEnd   = $monthStart->copy()->endOfMonth();
 
-        $paidInMonth = fn () => Payment::where('payments.status', 'paid')->whereBetween('paid_at', [$monthStart, $monthEnd]);
+        // Money the studio keeps: paid in full, or what's left after a (partial) refund.
+        // Counting only status 'paid' dropped the whole payment as soon as any refund was involved.
+        $paidInMonth = fn () => Payment::whereIn('payments.status', ['paid', 'refund_pending', 'refunded'])->whereBetween('paid_at', [$monthStart, $monthEnd]);
+        $kept = "payments.amount - CASE WHEN payments.status IN ('refund_pending', 'refunded') THEN LEAST(COALESCE(payments.refund_amount, payments.amount), payments.amount) ELSE 0 END";
 
         $totalBookings = Booking::whereBetween('created_at', [$monthStart, $monthEnd])->count();
 
@@ -45,7 +48,7 @@ class DashboardController extends Controller
             ->get();
 
         $revenueByDay = $paidInMonth()
-            ->select(DB::raw('DATE(paid_at) as date'), DB::raw('SUM(amount) as total'))
+            ->select(DB::raw('DATE(paid_at) as date'), DB::raw("SUM($kept) as total"))
             ->groupBy('date')
             ->orderBy('date')
             ->get()
@@ -56,13 +59,13 @@ class DashboardController extends Controller
             ->join('studios', 'studios.id', '=', 'bookings.studio_id')
             ->groupBy('studios.id', 'studios.name', 'studios.color')
             ->orderByDesc('total')
-            ->get(['studios.name', 'studios.color', DB::raw('SUM(bookings.sessions) as sessions'), DB::raw('SUM(payments.amount) as total')])
+            ->get(['studios.name', 'studios.color', DB::raw("SUM(CASE WHEN bookings.status = 'confirmed' THEN bookings.sessions ELSE 0 END) as sessions"), DB::raw("SUM($kept) as total")])
             ->map(fn ($r) => ['name' => $r->name, 'color' => $r->color, 'sessions' => (int) $r->sessions, 'total' => (int) $r->total]);
 
         return response()->json([
             'month' => $monthStart->format('Y-m'),
             'stats' => [
-                'total_revenue'      => (int) $paidInMonth()->sum('amount'),
+                'total_revenue'      => (int) $paidInMonth()->sum(DB::raw($kept)),
                 'total_bookings'     => $totalBookings,
                 'confirmed_bookings' => $confirmedBookings,
                 'upcoming_today'     => $upcomingToday,
@@ -72,6 +75,13 @@ class DashboardController extends Controller
             'onsite_bookings'   => $onsite,
             'revenue_by_day'    => $revenueByDay,
             'revenue_by_studio' => $revenueByStudio,
+            // Admin only: the log shows every staff action and server errors
+            'activity'          => $request->user()->isAdmin()
+                ? \App\Models\ActivityLog::orderByDesc('id')->limit(12)->get(['id', 'level', 'action', 'description', 'actor', 'created_at'])
+                : null,
+            'errors_24h'        => $request->user()->isAdmin()
+                ? \App\Models\ActivityLog::where('level', 'error')->where('created_at', '>=', now()->subDay())->count()
+                : null,
         ]);
     }
 }

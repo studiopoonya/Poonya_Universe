@@ -8,10 +8,17 @@ use Illuminate\Support\Facades\{DB, Notification};
 
 class Booking extends Model
 {
+    /**
+     * Every order ID sent to the payment gateway starts with this. The Midtrans account is shared
+     * with the café photobox, so the prefix is how this app's transactions are told apart there.
+     * (Older bookings keep their ORD- IDs; lookups match the full ID, so they still work.)
+     */
+    public const ORDER_PREFIX = 'SELFSTUDIO-';
+
     protected $fillable = [
-        'user_id', 'studio_id', 'slot_id', 'sessions', 'promo_code_id', 'discount_amount', 'reschedule_count', 'order_id', 'status',
+        'user_id', 'studio_id', 'slot_id', 'sessions', 'promo_code_id', 'discount_amount', 'addons_amount', 'reschedule_count', 'order_id', 'status',
         'customer_name', 'customer_email', 'customer_phone',
-        'notes', 'expires_at', 'confirmed_at', 'reminded_at',
+        'notes', 'expires_at', 'confirmed_at', 'reminded_at', 'cancelled_at', 'cancelled_by',
     ];
 
     /** Max consecutive 30-minute sessions in one booking (4 = 2 hours). */
@@ -22,10 +29,13 @@ class Booking extends Model
     protected function casts(): array
     {
         return [
-            'sessions'     => 'integer',
-            'expires_at'   => 'datetime',
-            'confirmed_at' => 'datetime',
-            'reminded_at'  => 'datetime',
+            'sessions'        => 'integer',
+            'discount_amount' => 'integer',
+            'addons_amount'   => 'integer',
+            'expires_at'      => 'datetime',
+            'confirmed_at'    => 'datetime',
+            'reminded_at'     => 'datetime',
+            'cancelled_at'    => 'datetime',
         ];
     }
 
@@ -89,6 +99,23 @@ class Booking extends Model
         return $this->belongsTo(PromoCode::class);
     }
 
+    public function addons()
+    {
+        return $this->hasMany(BookingAddon::class);
+    }
+
+    /** Studio price before the promo (what the sessions cost, add-ons excluded). */
+    public function sessionsPrice(): int
+    {
+        return (int) $this->payment?->amount + (int) $this->discount_amount - (int) $this->addons_amount;
+    }
+
+    /** Session start as a moment in time. */
+    public function startsAt(): \Carbon\Carbon
+    {
+        return \Carbon\Carbon::parse($this->slot->date . ' ' . $this->slot->start_time);
+    }
+
     /** Nothing left to pay (100% promo): confirm without a payment gateway. */
     public function confirmFree(): void
     {
@@ -138,6 +165,9 @@ class Booking extends Model
      */
     public function sendConfirmation(string $kind = 'confirmed', bool $notifyStudio = true): void
     {
+        // Paid / confirmed: hand out the customer's referral code and reward whoever referred them
+        if ($kind === 'confirmed') \App\Services\Referral::onConfirmed($this);
+
         Notification::route('mail', $this->customer_email)->notify(new BookingConfirmed($this, $kind));
 
         if ($notifyStudio && $to = self::studioRecipients()) {
@@ -159,7 +189,7 @@ class Booking extends Model
     /** Why this booking can't be moved right now, or null when it can. */
     public function rescheduleBlockedReason(): ?string
     {
-        $start = \Carbon\Carbon::parse($this->slot->date . ' ' . $this->slot->start_time);
+        $start = $this->startsAt();
 
         return match (true) {
             $this->status !== 'confirmed'                  => 'Hanya booking yang sudah dikonfirmasi yang bisa diubah jadwalnya.',

@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreBookingRequest;
 use App\Jobs\ExpireBooking;
-use App\Models\{Booking, Payment, Slot, Studio};
-use App\Services\{PaymentGatewayService, PaymentOutcome, Pricing, SlotBooker};
+use App\Models\{Addon, Booking, BookingAddon, Payment, Slot, Studio};
+use App\Services\{Activity, CancellationPolicy, PaymentGatewayService, PaymentOutcome, Pricing, Referral, SlotBooker};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -26,8 +26,9 @@ class BookingController extends Controller
                 $slot     = $slots->first();
 
                 $studio  = Studio::findOrFail($data['studio_id']);
-                $quote   = Pricing::quote($studio, $slot, $data['promo_code'] ?? null, $sessions);
+                $quote   = Pricing::quote($studio, $slot, $data['promo_code'] ?? null, $sessions, $data['addons'] ?? [], $data['customer_email']);
                 abort_if($quote['promo_error'], 422, (string) $quote['promo_error']);
+                abort_if($quote['addons_error'], 422, (string) $quote['addons_error']);
 
                 // Pay at the studio: a reservation that does NOT lock the slots (nothing to pay → treat as online)
                 $onsite = ($data['payment_method'] ?? 'online') === 'onsite' && $quote['total'] > 0;
@@ -40,7 +41,7 @@ class BookingController extends Controller
                     $slots = SlotBooker::take((int) $data['studio_id'], (int) $data['slot_id'], $sessions, 'locked', 15);
                 }
 
-                $orderId = 'ORD-' . strtoupper(Str::random(8)) . '-' . time();
+                $orderId = Booking::ORDER_PREFIX . strtoupper(Str::random(8)) . '-' . time();
 
                 $booking = Booking::create([
                     'user_id'         => $request->user()?->id,
@@ -49,6 +50,7 @@ class BookingController extends Controller
                     'sessions'        => $sessions,
                     'promo_code_id'   => $quote['promo']?->id,
                     'discount_amount' => $quote['discount'],
+                    'addons_amount'   => $quote['addons_total'],
                     'order_id'        => $orderId,
                     'status'         => $onsite ? 'onsite' : 'pending',
                     'customer_name'  => $data['customer_name'],
@@ -62,6 +64,10 @@ class BookingController extends Controller
                 ]);
                 SlotBooker::attach($booking, $slots);
 
+                foreach ($quote['addons'] as $line) {
+                    BookingAddon::create(['booking_id' => $booking->id] + array_intersect_key($line, array_flip(['addon_id', 'name', 'price', 'qty'])));
+                }
+
                 Payment::create([
                     'booking_id' => $booking->id,
                     'gateway'    => $onsite ? 'cash' : PaymentGatewayService::provider(),
@@ -72,6 +78,14 @@ class BookingController extends Controller
 
                 return $booking;
             });
+
+            Activity::log(
+                $booking->status === 'onsite' ? 'booking.reserved' : 'booking.created',
+                "{$booking->customer_name} booking {$booking->order_id}" . ($booking->status === 'onsite' ? ' (bayar di studio)' : '') . ' — ' . \App\Services\Receipt::rupiah($booking->payment->amount),
+                $booking,
+                ['amount' => $booking->payment->amount],
+                actor: $booking->customer_name . ' (customer)',
+            );
 
             if ($booking->status === 'onsite') {
                 $booking->sendConfirmation('onsite');
@@ -173,9 +187,13 @@ class BookingController extends Controller
             'slot_id'    => ['required', 'integer', 'exists:slots,id'],
             'promo_code' => ['nullable', 'string', 'max:32'],
             'sessions'   => ['nullable', 'integer', 'between:1,' . Booking::MAX_SESSIONS],
+            'addons'     => ['nullable', 'array', 'max:20'],
+            'addons.*'   => ['integer', 'between:0,20'],
+            'email'      => ['nullable', 'string', 'max:255'],
         ]);
 
-        $q = Pricing::quote(Studio::findOrFail($data['studio_id']), Slot::findOrFail($data['slot_id']), $data['promo_code'] ?? null, (int) ($data['sessions'] ?? 1));
+        $q = Pricing::quote(Studio::findOrFail($data['studio_id']), Slot::findOrFail($data['slot_id']), $data['promo_code'] ?? null,
+            (int) ($data['sessions'] ?? 1), $data['addons'] ?? [], $data['email'] ?? null);
 
         return response()->json([
             'per_session' => $q['per_session'],
@@ -183,9 +201,27 @@ class BookingController extends Controller
             'base_price'  => $q['base_price'],
             'is_weekend'  => $q['is_weekend'],
             'discount'    => $q['discount'],
+            'addons'      => $q['addons'],
+            'addons_total'=> $q['addons_total'],
+            'addons_error'=> $q['addons_error'],
             'total'       => $q['total'],
             'promo'       => $q['promo'] ? ['code' => $q['promo']->code, 'label' => $q['promo']->label()] : null,
             'promo_error' => $q['promo_error'],
+        ]);
+    }
+
+    /**
+     * What the booking form offers besides the studio: add-ons, the cancellation rules,
+     * and whether referral codes are running.
+     */
+    public function extras(): JsonResponse
+    {
+        $ref = Referral::settings();
+
+        return response()->json([
+            'addons'              => Addon::active()->get(['id', 'name', 'description', 'price', 'max_qty']),
+            'cancellation_policy' => CancellationPolicy::summary(),
+            'referral'            => $ref['enabled'] ? ['friend_percent' => $ref['friend_percent']] : null,
         ]);
     }
 

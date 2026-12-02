@@ -25,7 +25,10 @@ class StudioController extends Controller
             $data['thumbnail_url'] = Storage::url($path);
         }
 
-        return response()->json(Studio::create($data), 201);
+        $studio = Studio::create($data);
+        \App\Services\Activity::log('studio.created', "Studio \"{$studio->name}\" ditambahkan", $studio);
+
+        return response()->json($studio, 201);
     }
 
     public function update(Request $request, Studio $studio): JsonResponse
@@ -40,6 +43,8 @@ class StudioController extends Controller
         }
 
         $studio->update($data);
+        \App\Services\Activity::log('studio.updated', "Studio \"{$studio->name}\" diubah", $studio, array_diff_key($studio->getChanges(), ['updated_at' => 1]));
+
         return response()->json($studio->fresh());
     }
 
@@ -50,6 +55,8 @@ class StudioController extends Controller
         $this->deleteThumbnail($studio);
 
         $studio->delete();
+        \App\Services\Activity::log('studio.deleted', "Studio \"{$studio->name}\" dihapus");
+
         return response()->json(['message' => 'Studio dihapus.']);
     }
 

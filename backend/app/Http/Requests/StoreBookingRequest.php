@@ -45,6 +45,8 @@ class StoreBookingRequest extends FormRequest
             'promo_code'     => ['nullable', 'string', 'max:32'],
             'payment_method' => ['nullable', 'in:online,onsite'],
             'sessions'       => ['nullable', 'integer', 'between:1,' . \App\Models\Booking::MAX_SESSIONS],
+            'addons'         => ['nullable', 'array', 'max:20'], // addon id => quantity
+            'addons.*'       => ['integer', 'between:0,20'],
         ];
     }
 

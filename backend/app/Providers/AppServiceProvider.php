@@ -26,7 +26,10 @@ class AppServiceProvider extends ServiceProvider
         // Sender email set by the admin overrides .env — per request, and per queued job
         // so a running queue worker sees changes immediately
         \App\Services\MailSettings::apply();
-        \Illuminate\Support\Facades\Queue::before(fn () => \App\Services\MailSettings::apply());
+        \Illuminate\Support\Facades\Queue::before(function () {
+            \App\Models\Setting::forgetLoaded(); // a long-running worker re-reads the (cached) settings per job
+            \App\Services\MailSettings::apply();
+        });
 
         // Behind Nginx/Cloudflare every request comes from the proxy's IP; trusting it makes
         // $request->ip() the real visitor, so the per-IP limits below stay per visitor

@@ -26,5 +26,6 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Real errors → activity log + an email to the admin (throttled); the normal log file still gets them
+        $exceptions->report(fn (\Throwable $e) => \App\Services\ErrorMonitor::report($e));
     })->create();

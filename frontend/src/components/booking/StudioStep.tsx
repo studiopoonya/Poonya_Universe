@@ -34,7 +34,7 @@ function useGeometry() {
 
 function StudioPhoto({ studio }: { studio: Studio }) {
   if (studio.thumbnail_url) {
-    return <img src={studio.thumbnail_url} alt={studio.name} draggable={false} className="absolute inset-0 w-full h-full object-cover" />
+    return <img src={studio.thumbnail_url} alt={studio.name} draggable={false} decoding="async" className="absolute inset-0 w-full h-full object-cover" />
   }
   // No photo yet: studio colour as a placeholder
   return (
@@ -93,7 +93,8 @@ export default function StudioStep({ onNext, initialValue }: Props) {
       opacity: far ? 0 : g.op[k],
       zIndex: 50 - Math.abs(d) * 10,
       pointerEvents: far || g.op[k] === 0 ? 'none' : 'auto',
-      // Soft shadows only: a hard cartoon offset reads as a second slab on a rotated 3D card
+      // Soft shadows only: a hard cartoon offset reads as a second slab on a rotated 3D card.
+      // Not transitioned: animating box-shadow repaints every frame and makes swiping stutter.
       boxShadow: d === 0
         ? '0 22px 44px -18px rgba(124,58,237,.45), 0 8px 20px -12px rgba(26,26,46,.35)'
         : '0 16px 32px -18px rgba(26,26,46,.4)',
@@ -137,7 +138,7 @@ export default function StudioStep({ onNext, initialValue }: Props) {
                     aria-current={d === 0}
                     onClick={() => go(i)}
                     className="absolute top-1/2 left-1/2 rounded-[22px] border-2 border-ink overflow-hidden bg-ink text-left will-change-transform"
-                    style={{ ...cardStyle(d), transition: 'transform .55s cubic-bezier(.22,.61,.36,1), opacity .55s ease, box-shadow .55s ease' }}
+                    style={{ ...cardStyle(d), transition: 'transform .55s cubic-bezier(.22,.61,.36,1), opacity .55s ease' }}
                   >
                     <StudioPhoto studio={studio} />
                     {/* sheen */}

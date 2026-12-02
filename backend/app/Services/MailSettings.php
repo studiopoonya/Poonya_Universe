@@ -21,7 +21,7 @@ class MailSettings
     /** @return array<string, ?string> raw values, password still encrypted */
     public static function all(): array
     {
-        $saved = Setting::whereIn('key', self::KEYS)->pluck('value', 'key');
+        $saved = Setting::values();
 
         return collect(self::KEYS)->mapWithKeys(fn ($k) => [$k => $saved[$k] ?? null])->all();
     }

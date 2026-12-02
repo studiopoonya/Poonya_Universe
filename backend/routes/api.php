@@ -21,6 +21,12 @@ Route::get('stats', fn () => response()->json([
         ->sum('sessions'),
 ]));
 
+// Uptime monitor: 200 when database, queue worker and scheduler are all running
+Route::get('health', \App\Http\Controllers\HealthController::class)->middleware('throttle:30,1');
+
+// Add-ons, cancellation rules and referral info for the booking form
+Route::get('booking-extras', [BookingController::class, 'extras']);
+
 Route::get('studios',          [StudioController::class, 'index']);
 Route::get('studios/{studio}', [StudioController::class, 'show']);
 Route::get('slots/available',  [SlotController::class, 'available']);
@@ -32,6 +38,7 @@ Route::get('quote', [BookingController::class, 'quote'])->middleware('throttle:3
 Route::post('bookings/lookup',     [ManageBookingController::class, 'lookup'])->middleware('throttle:10,1');
 Route::post('bookings/reschedule', [ManageBookingController::class, 'reschedule'])->middleware('throttle:10,1');
 Route::post('bookings/receipt',    [ManageBookingController::class, 'receipt'])->middleware('throttle:10,1');
+Route::post('bookings/cancel',     [ManageBookingController::class, 'cancel'])->middleware('throttle:10,1');
 Route::post('bookings/pay-online', [BookingController::class, 'payOnline'])->middleware('throttle:bookings');
 
 // Auth (admin/staff only — accounts are created from the Accounts page, no public sign-up)
@@ -57,6 +64,12 @@ Route::middleware(['auth:sanctum', 'admin'])
     ->group(function () {
         Route::get('dashboard', [Admin\DashboardController::class, 'stats']);
 
+        // Bell in the admin panel: payments and customer actions (staff need the Bookings page)
+        Route::middleware('permission:bookings')->group(function () {
+            Route::get('notifications',       [Admin\NotificationController::class, 'index']);
+            Route::post('notifications/read', [Admin\NotificationController::class, 'read']);
+        });
+
         // Each group matches a page that can be ticked per staff account
         Route::middleware('permission:bookings')->group(function () {
             Route::get('bookings',                    [Admin\BookingController::class, 'index']);
@@ -76,6 +89,8 @@ Route::middleware(['auth:sanctum', 'admin'])
             Route::patch('slots/{slot}/block',   [Admin\SlotController::class, 'block']);
             Route::patch('slots/{slot}/unblock', [Admin\SlotController::class, 'unblock']);
 
+            Route::apiResource('addons', Admin\AddonController::class)->except(['show']);
+
             Route::get('schedule',                              [Admin\ScheduleController::class, 'index']);
             Route::put('schedule/hours',                        [Admin\ScheduleController::class, 'updateHours']);
             Route::get('schedule/slots',                        [Admin\ScheduleController::class, 'slots']);
@@ -83,7 +98,16 @@ Route::middleware(['auth:sanctum', 'admin'])
             Route::delete('schedule/closed-dates/{closedDate}', [Admin\ScheduleController::class, 'removeClosedDate']);
         });
 
-        Route::apiResource('promo-codes', Admin\PromoCodeController::class)->except(['show'])->middleware('permission:promos');
+        Route::middleware('permission:promos')->group(function () {
+            Route::apiResource('promo-codes', Admin\PromoCodeController::class)->except(['show']);
+            Route::get('referral', [Admin\ReferralController::class, 'index']);
+            Route::put('referral', [Admin\ReferralController::class, 'update']);
+        });
+
+        Route::middleware('permission:reports')->group(function () {
+            Route::get('reports/finance',        [Admin\ReportController::class, 'finance']);
+            Route::get('reports/finance/export', [Admin\ReportController::class, 'export']);
+        });
 
         Route::middleware('permission:settings')->group(function () {
             Route::get('settings', [Admin\SettingController::class, 'index']);
@@ -98,6 +122,13 @@ Route::middleware(['auth:sanctum', 'admin.only'])
         // "Tes Pembayaran" in Settings: a tiny real charge through the active gateway
         Route::post('payment-test',          [Admin\PaymentTestController::class, 'store'])->middleware('throttle:10,1');
         Route::get('payment-test/{orderId}', [Admin\PaymentTestController::class, 'show']);
+
+        Route::get('activity-logs', [Admin\ActivityLogController::class, 'index']);
+
+        Route::get('backups',                [Admin\BackupController::class, 'index']);
+        Route::post('backups',               [Admin\BackupController::class, 'store'])->middleware('throttle:5,1');
+        Route::put('backups/settings',       [Admin\BackupController::class, 'settings']);
+        Route::get('backups/{name}/download', [Admin\BackupController::class, 'download'])->where('name', '[A-Za-z0-9_.\-]+');
 
         Route::get('mail-settings',       [Admin\MailSettingController::class, 'index']);
         Route::put('mail-settings',       [Admin\MailSettingController::class, 'update']);

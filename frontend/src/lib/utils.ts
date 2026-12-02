@@ -1,9 +1,12 @@
+// Building an Intl formatter is costly; it's reused for every price on every render
+const idr = new Intl.NumberFormat('id-ID', {
+  style: 'currency',
+  currency: 'IDR',
+  maximumFractionDigits: 0,
+})
+
 export function formatIDR(amount: number): string {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(amount)
+  return idr.format(amount)
 }
 
 export function cn(...classes: (string | undefined | false | null)[]): string {

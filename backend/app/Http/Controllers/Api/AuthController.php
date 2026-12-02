@@ -22,6 +22,7 @@ class AuthController extends Controller
         // Checked directly (no session/guard): a token is only issued after any 2FA step
         $user = User::where('email', $request->email)->first();
         if (! $user || ! Hash::check($request->password, $user->password)) {
+            \App\Services\Activity::warning('auth.failed', "Login gagal untuk {$request->email}");
             throw ValidationException::withMessages(['email' => 'Kredensial tidak cocok.']);
         }
 
@@ -127,6 +128,8 @@ class AuthController extends Controller
 
     private function issueToken(User $user): JsonResponse
     {
+        \App\Services\Activity::log('auth.login', "{$user->name} login", $user, actor: $user->name);
+
         return response()->json(['user' => $user, 'token' => $user->createToken('api')->plainTextToken]);
     }
 

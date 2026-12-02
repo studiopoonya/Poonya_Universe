@@ -15,7 +15,7 @@ class User extends Authenticatable
 
     protected $fillable = ['name', 'email', 'password', 'role', 'phone', 'permissions'];
 
-    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'notifications_seen_at'];
 
     protected $appends = ['two_factor_enabled'];
 
@@ -28,6 +28,7 @@ class User extends Authenticatable
             'two_factor_secret'         => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at'   => 'datetime',
+            'notifications_seen_at'     => 'datetime',
         ];
     }
 

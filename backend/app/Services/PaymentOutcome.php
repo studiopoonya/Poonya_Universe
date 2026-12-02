@@ -25,7 +25,7 @@ class PaymentOutcome
         array  $rawPayload,
     ): void {
         // Admin "Tes Pembayaran" charges aren't bookings
-        if (str_starts_with($orderId, PaymentTest::PREFIX)) {
+        if (PaymentTest::isTestOrder($orderId)) {
             PaymentTest::where('order_id', $orderId)->first()?->record($outcome, $method, $rawPayload);
             return;
         }
@@ -54,6 +54,7 @@ class PaymentOutcome
                         'order_id' => $orderId,
                         'status'   => $booking->status,
                     ]);
+                    Activity::warning('payment.late', "Uang masuk untuk {$orderId} ({$booking->customer_name}) padahal booking sudah {$booking->status}: perlu refund", $booking);
                 }
                 return;
             }
@@ -82,9 +83,11 @@ class PaymentOutcome
                 $booking->update(['status' => 'confirmed', 'confirmed_at' => now()]);
                 $booking->bookSlots();
                 $booking->sendConfirmation();
+                Activity::log('booking.paid', "Pembayaran {$orderId} ({$booking->customer_name}) lunas via " . strtoupper($method ?: 'online') . ' — ' . Receipt::rupiah($booking->payment->amount), $booking, ['amount' => $booking->payment->amount], actor: 'Midtrans/Xendit');
             } else {
                 $booking->update(['status' => $failStatus]);
                 $booking->releaseSlots();
+                Activity::log('booking.payment_failed', "Pembayaran {$orderId} ({$booking->customer_name}) gagal/kedaluwarsa", $booking, actor: 'Midtrans/Xendit');
             }
         });
     }

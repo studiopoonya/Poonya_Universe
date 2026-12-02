@@ -19,3 +19,12 @@ Schedule::command('bookings:remind')->dailyAt('09:00')->name('booking-reminders'
 
 // Clean out expired admin login tokens
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->name('prune-tokens');
+
+// Proof the scheduler (cron) is alive, read by /api/health for the uptime monitor
+Schedule::call(fn () => \Illuminate\Support\Facades\Cache::put('heartbeat:scheduler', now()->timestamp, now()->addDay()))->everyMinute()->name('heartbeat');
+
+// Daily database backup (keeps 14 days; emailed too if set in Admin → Backup)
+Schedule::command('backup:run')->dailyAt('02:30')->name('database-backup')->withoutOverlapping();
+
+// Keep the activity log from growing forever
+Schedule::call(fn () => \App\Models\ActivityLog::where('created_at', '<', now()->subDays(180))->delete())->weekly()->name('prune-activity-log');

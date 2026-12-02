@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Notifications\BookingConfirmed;
+use App\Notifications\{BookingConfirmed, NewBookingAlert};
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -18,7 +18,7 @@ class ReceiptTest extends TestCase
         $this->notifyMidtrans($b->order_id, 'settlement');
         $res = $this->postJson('/api/bookings/receipt', $creds)->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF', $res->getContent());
-        $name = 'Struk_' . $b->slot->date . '_1000_Budi_Studio-Tes.pdf';
+        $name = 'Invoice_' . $b->slot->date . '_1000_Budi_Studio-Tes.pdf';
         $this->assertStringContainsString("filename=\"{$name}\"", $res->headers->get('Content-Disposition'));
     }
 
@@ -52,5 +52,25 @@ class ReceiptTest extends TestCase
 
             return count($mail->rawAttachments) === 1 && str_ends_with($mail->rawAttachments[0]['name'], '.pdf');
         });
+    }
+
+    public function test_studio_alert_carries_the_invoice_once_paid_but_not_for_pay_at_studio(): void
+    {
+        Notification::fake();
+        $this->admin();
+        $b = $this->book($this->slot($this->studio()));
+        $this->notifyMidtrans($b->order_id, 'settlement');
+
+        Notification::assertSentOnDemand(NewBookingAlert::class, function (NewBookingAlert $n, $c, $who) {
+            $mail = $n->toMail($who);
+
+            return count($mail->rawAttachments) === 1 && str_starts_with($mail->rawAttachments[0]['name'], 'Invoice_');
+        });
+
+        // Unpaid reservation: nothing to invoice yet
+        Notification::fake();
+        $this->postJson('/api/bookings', $this->bookingPayload($this->slot($this->studio(), null, '15:00'), ['payment_method' => 'onsite']))->assertCreated();
+
+        Notification::assertSentOnDemand(NewBookingAlert::class, fn (NewBookingAlert $n, $c, $who) => $n->toMail($who)->rawAttachments === []);
     }
 }

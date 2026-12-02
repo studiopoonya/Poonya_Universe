@@ -56,6 +56,8 @@ class MailSettingController extends Controller
             Setting::set($key, $value);
         }
 
+        \App\Services\Activity::log('settings.mail', 'Pengaturan email pengirim/notifikasi diubah');
+
         return response()->json(['message' => 'Email pengirim disimpan.']);
     }
 

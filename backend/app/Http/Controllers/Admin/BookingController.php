@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\{Booking, Payment, Slot, Studio};
-use App\Services\SlotBooker;
+use App\Services\{Activity, CancellationPolicy, Receipt, SlotBooker};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Support\Csv;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BookingController extends Controller
@@ -29,7 +30,7 @@ class BookingController extends Controller
 
         $query = $this->filtered($request)
             ->when($request->month, fn ($q) => $q->whereHas('slot', fn ($s) => $s->where('date', 'like', "{$request->month}-%")))
-            ->with('promoCode');
+            ->with(['promoCode', 'addons']);
         $query = $this->sorted($query, $request->sort);
 
         $name = 'booking-' . ($request->month ?: now()->format('Y-m-d')) . '.csv';
@@ -38,7 +39,7 @@ class BookingController extends Controller
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel shows names correctly
             fputcsv($out, ['Order ID', 'Tanggal Sesi', 'Jam', 'Sesi', 'Studio', 'Nama', 'Email', 'No. HP', 'Status Booking',
-                'Kode Promo', 'Diskon', 'Total Bayar', 'Status Bayar', 'Metode', 'Dibuat'], ';');
+                'Kode Promo', 'Diskon', 'Add-on', 'Total Add-on', 'Total Bayar', 'Status Bayar', 'Refund', 'Metode', 'Dibuat'], ';');
 
             $query->chunk(500, function ($bookings) use ($out) {
                 foreach ($bookings as $b) {
@@ -47,16 +48,19 @@ class BookingController extends Controller
                         $b->slot?->date,
                         $b->slot ? substr($b->slot->start_time, 0, 5) . '-' . $b->end_time : '',
                         $b->sessions,
-                        $b->studio?->name,
-                        $b->customer_name,
-                        $b->customer_email,
+                        Csv::text($b->studio?->name),
+                        Csv::text($b->customer_name),
+                        Csv::text($b->customer_email),
                         // ="..." keeps Excel from dropping the leading 0 / using scientific notation
                         '="' . $b->customer_phone . '"',
                         $b->status,
                         $b->promoCode?->code,
                         $b->discount_amount,
+                        Csv::text($b->addons->map(fn ($a) => $a->qty > 1 ? "{$a->name} x{$a->qty}" : $a->name)->implode(', ')),
+                        $b->addons_amount,
                         $b->payment?->amount,
                         $b->payment?->status,
+                        $b->payment?->refund_amount,
                         $b->payment?->method,
                         $b->created_at?->format('Y-m-d H:i'),
                     ], ';');
@@ -85,7 +89,7 @@ class BookingController extends Controller
 
     private function filtered(Request $request)
     {
-        return Booking::with(['studio', 'slot', 'payment', 'user'])
+        return Booking::with(['studio', 'slot', 'payment', 'user', 'addons'])
             ->when($request->search, fn ($q) => $q->where(function ($q) use ($request) {
                 $q->where('customer_name',  'like', "%{$request->search}%")
                   ->orWhere('customer_phone', 'like', "%{$request->search}%")
@@ -98,27 +102,25 @@ class BookingController extends Controller
 
     public function show(Booking $booking): JsonResponse
     {
-        return response()->json($booking->load(['studio', 'slot', 'payment', 'user']));
+        return response()->json([
+            ...$booking->load(['studio', 'slot', 'payment', 'user', 'addons', 'promoCode'])->toArray(),
+            'cancel_preview' => CancellationPolicy::preview($booking, byAdmin: true),
+        ]);
     }
 
-    public function cancel(Booking $booking): JsonResponse
+    /**
+     * Cancel from the admin side. A paid booking is flagged for a full refund unless the
+     * admin enters a smaller amount (e.g. the customer asked late and the policy applies).
+     */
+    public function cancel(Request $request, Booking $booking): JsonResponse
     {
+        $data = $request->validate(['refund_amount' => ['nullable', 'integer', 'min:0']]);
         abort_if(! in_array($booking->status, ['pending', 'onsite', 'confirmed']), 422, 'Booking ini tidak bisa dibatalkan.');
 
-        $needsRefund = DB::transaction(function () use ($booking) {
-            $heldSlots = $booking->status !== 'onsite'; // onsite reservations never locked their slots
-            $booking->update(['status' => 'cancelled']);
-            if ($heldSlots) $booking->releaseSlots();
-
-            // The customer already paid — track the money until it's returned
-            $paid = $booking->payment && $booking->payment->status === 'paid' && $booking->payment->amount > 0;
-            if ($paid) $booking->payment()->update(['status' => 'refund_pending']);
-
-            return $paid;
-        });
+        $refund = CancellationPolicy::cancel($booking, 'admin', $data['refund_amount'] ?? null);
 
         return response()->json([
-            'message' => $needsRefund ? 'Booking dibatalkan. Pembayaran ditandai perlu refund.' : 'Booking dibatalkan.',
+            'message' => $refund > 0 ? 'Booking dibatalkan. Refund ' . Receipt::rupiah($refund) . ' ditandai perlu diproses.' : 'Booking dibatalkan.',
         ]);
     }
 
@@ -127,7 +129,8 @@ class BookingController extends Controller
     {
         abort_unless($booking->payment?->status === 'refund_pending', 422, 'Booking ini tidak sedang menunggu refund.');
 
-        $booking->payment()->update(['status' => 'refunded']);
+        $booking->payment()->update(['status' => 'refunded', 'refunded_at' => now()]);
+        Activity::log('payment.refunded', "Refund " . Receipt::rupiah($booking->payment->refund_amount ?? $booking->payment->amount) . " untuk {$booking->order_id} ({$booking->customer_name}) sudah dikembalikan", $booking);
 
         return response()->json(['message' => 'Refund dicatat.']);
     }
@@ -167,6 +170,7 @@ class BookingController extends Controller
                 ]);
                 $booking->sendConfirmation(notifyStudio: false); // the admin is the one confirming
             });
+            Activity::log('booking.confirmed', "Booking {$booking->order_id} ({$booking->customer_name}) dikonfirmasi manual" . ($cash !== null ? ', tunai ' . Receipt::rupiah($booking->payment->amount) : ''), $booking);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
             return response()->json(['message' => 'Jadwal ini sudah diambil customer lain yang bayar online. Pilih jam lain untuk customer ini.'], 409);
         }
@@ -177,7 +181,7 @@ class BookingController extends Controller
     /** PDF receipt for a paid booking (e.g. a customer asks for one at the desk). */
     public function receipt(Booking $booking): \Illuminate\Http\Response
     {
-        abort_unless(\App\Services\Receipt::available($booking), 422, 'Struk hanya untuk booking yang sudah lunas.');
+        abort_unless(\App\Services\Receipt::available($booking), 422, 'Invoice hanya untuk booking yang sudah lunas.');
 
         return response(\App\Services\Receipt::render($booking), 200, [
             'Content-Type'        => 'application/pdf',

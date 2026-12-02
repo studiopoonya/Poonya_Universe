@@ -31,7 +31,8 @@ class CustomerSelfServiceTest extends TestCase
         Notification::fake();
         $studio = $this->studio(['weekend_price' => 90000]);
         $old = $this->slot($studio);
-        $new = $this->slot($studio, $this->weekday(11)->addDay(), '15:00');
+        // weekday() itself skips weekends; adding a day after it could land on Saturday (weekend price)
+        $new = $this->slot($studio, $this->weekday(11), '15:00');
         $b = $this->confirmed($old);
         $creds = ['order_id' => $b->order_id, 'email' => 'rina@example.com'];
 

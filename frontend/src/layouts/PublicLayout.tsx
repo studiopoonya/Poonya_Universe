@@ -1,3 +1,5 @@
+import { Suspense } from 'react'
+import PageFallback from '@/components/ui/PageFallback'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { Camera } from 'lucide-react'
 
@@ -36,10 +38,10 @@ export default function PublicLayout() {
       </header>
 
       <main className="flex-1 min-h-0">
-        <Outlet />
+        <Suspense fallback={<PageFallback />}><Outlet /></Suspense>
       </main>
 
-      <footer className="border-t-3 border-ink bg-white py-6 text-center">
+      <footer className={`border-t-3 border-ink bg-white py-6 text-center ${isHome ? '[@media(max-height:500px)]:hidden' : ''}`}>
         <p className="text-sm font-bold text-gray-400">© 2026 Poonya Studio 📸</p>
       </footer>
     </div>

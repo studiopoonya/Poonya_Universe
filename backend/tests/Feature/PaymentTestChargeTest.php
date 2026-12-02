@@ -14,7 +14,7 @@ class PaymentTestChargeTest extends TestCase
             ->assertCreated()->assertJson(['amount' => 100, 'provider' => 'midtrans', 'qr_string' => '00020101021226QRISTEST'])
             ->assertJsonStructure(['expires_at']);
 
-        $this->assertStringStartsWith('TEST-', $res->json('order_id'));
+        $this->assertStringStartsWith('SELFSTUDIO-TEST-', $res->json('order_id'));
         Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v2/charge') && $r['transaction_details']['gross_amount'] === 100);
     }
 

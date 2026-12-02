@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { useQueryClient } from '@tanstack/react-query'
+import { format } from 'date-fns'
+import { slotsQuery } from '@/hooks/useAvailableSlots'
 import StudioStep    from '@/components/booking/StudioStep'
 import DateTimeStep  from '@/components/booking/DateTimeStep'
 import DetailsStep   from '@/components/booking/DetailsStep'
@@ -19,6 +22,7 @@ export default function BookingPage() {
   const [step, setStep]       = useState(0)
   const [dir, setDir]         = useState(1)
   const [booking, setBooking] = useState<Partial<BookingPayload> & { time?: string; sessions?: number }>({})
+  const queryClient = useQueryClient()
 
   const go = (next: number) => { setDir(next > step ? 1 : -1); setStep(next) }
   const merge = (data: object) => setBooking((b) => ({ ...b, ...data }))
@@ -31,6 +35,9 @@ export default function BookingPage() {
       key="studio"
       initialValue={booking.studio_id}
       onNext={(d) => {
+        // The date step opens on today (or the day picked before): start loading its slots now
+        const day = d.studio_id === booking.studio_id && booking.date ? booking.date : format(new Date(), 'yyyy-MM-dd')
+        queryClient.prefetchQuery(slotsQuery(d.studio_id, day))
         // A slot belongs to one studio — switching studio drops the earlier pick
         merge(d.studio_id === booking.studio_id ? d : { ...d, slot_id: undefined, date: undefined, time: undefined })
         go(1)

@@ -29,6 +29,25 @@ export interface BookingPayload {
   customer_phone: string
   notes?: string
   sessions?: number
+  /** addon id → quantity */
+  addons?: Record<number, number>
+}
+
+export interface Addon {
+  id: number
+  name: string
+  description?: string | null
+  price: number
+  max_qty: number
+  is_active?: boolean
+  sort_order?: number
+}
+
+/** What the booking form offers besides the studio (GET /booking-extras) */
+export interface BookingExtras {
+  addons: Addon[]
+  cancellation_policy: string
+  referral: { friend_percent: number } | null
 }
 
 export interface BookingResponse {
@@ -51,6 +70,9 @@ export interface Quote {
   base_price: number
   is_weekend: boolean
   discount: number
+  addons: { addon_id: number; name: string; price: number; qty: number; total: number }[]
+  addons_total: number
+  addons_error: string | null
   total: number
   promo: { code: string; label: string } | null
   promo_error: string | null
@@ -71,7 +93,8 @@ export interface Booking {
   /** End of the last session (HH:MM) */
   end_time?: string | null
   sessions?: number
-  payment?: { amount: number; status: string; method?: string; gateway?: string; cash_received?: number | null; cash_change?: number | null }
+  payment?: { amount: number; status: string; method?: string; gateway?: string; cash_received?: number | null; cash_change?: number | null; refund_amount?: number | null }
+  addons?: { name: string; qty: number; price: number }[]
 }
 
 export interface DashboardStats {

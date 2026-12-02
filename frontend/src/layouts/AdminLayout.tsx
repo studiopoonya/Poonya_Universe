@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import PageFallback from '@/components/ui/PageFallback'
+import { Suspense, useState, useEffect } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -15,8 +16,13 @@ import {
   Ticket,
   CalendarClock,
   KeyRound,
+  PackagePlus,
+  PieChart,
+  ScrollText,
+  DatabaseBackup,
 } from 'lucide-react'
 import api from '@/lib/axios'
+import NotificationBell from '@/components/admin/NotificationBell'
 import toast from 'react-hot-toast'
 
 const NAV_ITEMS = [
@@ -24,9 +30,13 @@ const NAV_ITEMS = [
   { to: '/admin/bookings', label: 'Bookings',  icon: CalendarCheck,              permission: 'bookings',  adminOnly: false },
   { to: '/admin/studios',  label: 'Studio',    icon: Store,                      permission: 'studios',   adminOnly: false },
   { to: '/admin/schedule', label: 'Jadwal',    icon: CalendarClock,              permission: 'studios',   adminOnly: false },
-  { to: '/admin/promos',   label: 'Promo',     icon: Ticket,                     permission: 'promos',    adminOnly: false },
+  { to: '/admin/addons',   label: 'Add-on',    icon: PackagePlus,                permission: 'studios',   adminOnly: false },
+  { to: '/admin/promos',   label: 'Promo & Referral', icon: Ticket,              permission: 'promos',    adminOnly: false },
+  { to: '/admin/reports',  label: 'Laporan',   icon: PieChart,                   permission: 'reports',   adminOnly: false },
+  { to: '/admin/logs',     label: 'Log Aktivitas', icon: ScrollText,             permission: 'logs',      adminOnly: true  },
   { to: '/admin/accounts', label: 'Accounts',  icon: Users,                      permission: 'accounts',  adminOnly: true  },
   { to: '/admin/email',    label: 'Email',     icon: Mail,                       permission: 'email',     adminOnly: true  },
+  { to: '/admin/backup',   label: 'Backup & Status', icon: DatabaseBackup,       permission: 'backup',    adminOnly: true  },
   { to: '/admin/settings', label: 'Settings',  icon: Settings2,                  permission: 'settings',  adminOnly: false },
 ]
 
@@ -53,6 +63,9 @@ export default function AdminLayout() {
 
   const isAdmin = user?.role === 'admin'
   const perms: string[] = user?.permissions ?? []
+
+  // Payments and customer actions: for admins and staff who can see bookings
+  const canSeeBell = !!user && (isAdmin || perms.includes('bookings'))
 
   const navItems = NAV_ITEMS.filter(item => {
     if (!user) return item.permission === 'dashboard'
@@ -92,6 +105,8 @@ export default function AdminLayout() {
       {/* Phone top bar */}
       <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 h-16 bg-white border-b-3 border-ink">
         {logo}
+        <div className="flex items-center gap-2">
+        {canSeeBell && <NotificationBell />}
         <button
           onClick={() => setMenuOpen(true)}
           aria-label="Buka menu"
@@ -99,6 +114,7 @@ export default function AdminLayout() {
         >
           <Menu className="w-5 h-5 text-ink" strokeWidth={2.5} />
         </button>
+        </div>
       </header>
 
       {/* Backdrop behind the phone menu */}
@@ -123,7 +139,7 @@ export default function AdminLayout() {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-0.5">
           {navItems.map((item) => {
             const Icon = item.icon
             return (
@@ -132,7 +148,7 @@ export default function AdminLayout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-extrabold transition-all duration-100 border-2
+                  `flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-extrabold transition-all duration-100 border-2
                    ${isActive
                      ? 'bg-brand-500 text-white border-ink shadow-cartoon-sm -translate-x-0.5 -translate-y-0.5'
                      : 'text-gray-400 border-transparent hover:bg-surface-subtle hover:text-ink hover:border-ink hover:shadow-cartoon-sm'}`
@@ -170,6 +186,11 @@ export default function AdminLayout() {
       {/* Main */}
       <main className="flex-1 min-w-0">
         <div className="max-w-6xl mx-auto px-4 py-6 md:px-6 md:py-8">
+          {canSeeBell && (
+            <div className="hidden md:flex justify-end -mb-2 relative z-30">
+              <NotificationBell />
+            </div>
+          )}
           {blocked ? (
             <div className="max-w-md mx-auto mt-10 bg-white rounded-3xl border-2 border-ink shadow-cartoon p-8 text-center">
               <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-rose-100 border-2 border-ink shadow-cartoon-sm flex items-center justify-center">
@@ -187,7 +208,7 @@ export default function AdminLayout() {
               </NavLink>
             </div>
           ) : (
-            <Outlet />
+            <Suspense fallback={<PageFallback />}><Outlet /></Suspense>
           )}
         </div>
       </main>

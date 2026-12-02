@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
@@ -58,11 +58,14 @@ function ActionModal({
 }) {
   const qc        = useQueryClient()
   const isCancel  = action === 'cancel'
+  // Paid → the admin decides how much goes back (default: everything; less if the customer's policy applies)
+  const paid      = booking.payment?.status === 'paid' ? booking.payment.amount : 0
+  const [refund, setRefund] = useState(String(paid))
 
   const mutation = useMutation({
     mutationFn: () =>
       isCancel
-        ? api.patch(`/admin/bookings/${booking.id}/cancel`)
+        ? api.patch(`/admin/bookings/${booking.id}/cancel`, paid > 0 ? { refund_amount: Math.min(paid, Math.max(0, Number(refund) || 0)) } : {})
         : api.patch(`/admin/bookings/${booking.id}/confirm`),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['admin', 'bookings'] })
@@ -96,6 +99,24 @@ function ActionModal({
           <span className="text-ink font-extrabold">{booking.customer_name}</span>
         </p>
         <p className="text-xs font-bold text-gray-400 mb-6">{booking.order_id}</p>
+        {isCancel && paid > 0 && (
+          <div className="text-left mb-5 -mt-2">
+            <label className="block text-[11px] font-extrabold text-gray-500 uppercase tracking-wider mb-1">Refund ke customer (Rp)</label>
+            <input
+              type="number" min={0} max={paid} value={refund} onChange={(e) => setRefund(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl border-2 border-ink text-sm font-semibold"
+            />
+            <div className="flex gap-1.5 mt-1.5">
+              {[100, 50, 0].map((pct) => (
+                <button key={pct} type="button" onClick={() => setRefund(String(Math.floor((paid * pct) / 100)))}
+                  className="text-[11px] font-extrabold px-2 py-1 rounded-lg border-2 border-ink/20 hover:border-ink">
+                  {pct}%
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] font-semibold text-gray-400 mt-1.5">Sudah dibayar {formatIDR(paid)}. Customer dapat email pembatalan dengan nominal ini.</p>
+          </div>
+        )}
         <div className="flex gap-3">
           <button
             onClick={onClose}
@@ -156,6 +177,14 @@ export default function AdminBookings() {
   const [search,       setSearch]       = useState(params.get('search') ?? '') // e.g. from a new-booking email
   const [searchInput,  setSearchInput]  = useState(params.get('search') ?? '')
   const [statusFilter, setStatusFilter] = useState(params.get('status') ?? '') // e.g. ?status=refund from the dashboard
+
+  // Opened again with a new ?search= while already on this page (e.g. from the notification bell)
+  const urlSearch = params.get('search')
+  useEffect(() => {
+    if (urlSearch === null) return
+    setSearch(urlSearch)
+    setSearchInput(urlSearch)
+  }, [urlSearch])
   const [exporting,    setExporting]    = useState(false)
   const [dateFilter,   setDateFilter]   = useState('')
   const [sort,         setSort]         = useState<SortKey>('latest')
@@ -308,6 +337,11 @@ export default function AdminBookings() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-extrabold text-ink truncate">{b.customer_name}</p>
                   <p className="text-xs font-bold text-gray-400 truncate">{b.customer_phone}</p>
+                  {!!b.addons?.length && (
+                    <p className="text-[11px] font-bold text-brand-600 truncate">
+                      + {b.addons.map((a) => (a.qty > 1 ? `${a.name} ×${a.qty}` : a.name)).join(', ')}
+                    </p>
+                  )}
                 </div>
 
                 {/* studio */}
@@ -325,7 +359,7 @@ export default function AdminBookings() {
                   <StatusBadge status={b.status} />
                   {b.payment?.status === 'refund_pending' && (
                     <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full border-2 bg-orange-50 text-orange-600 border-orange-300">
-                      💸 Perlu refund {formatIDR(b.payment.amount)}
+                      💸 Perlu refund {formatIDR(b.payment.refund_amount ?? b.payment.amount)}
                     </span>
                   )}
                   {b.payment?.status === 'refunded' && (
@@ -342,7 +376,7 @@ export default function AdminBookings() {
                 <div className="shrink-0 flex gap-2 w-full sm:w-[216px] justify-end empty:hidden sm:empty:flex">
                   {b.payment?.status === 'refund_pending' && (
                     <button
-                      onClick={() => { if (confirm(`Uang ${formatIDR(b.payment!.amount)} untuk ${b.customer_name} sudah dikembalikan?`)) markRefunded.mutate(b) }}
+                      onClick={() => { if (confirm(`Uang ${formatIDR(b.payment!.refund_amount ?? b.payment!.amount)} untuk ${b.customer_name} sudah dikembalikan?`)) markRefunded.mutate(b) }}
                       className="text-xs font-extrabold text-orange-600 border-2 border-orange-300 bg-orange-50 px-2.5 py-1.5 rounded-xl"
                     >
                       Sudah Refund
@@ -350,11 +384,11 @@ export default function AdminBookings() {
                   )}
                   {b.payment?.status === 'paid' && (
                     <button
-                      onClick={() => downloadFile(`/admin/bookings/${b.id}/receipt`, {}, `Struk-${b.order_id}.pdf`).catch(() => toast.error('Gagal membuat struk.'))}
-                      title="Unduh struk PDF"
+                      onClick={() => downloadFile(`/admin/bookings/${b.id}/receipt`, {}, `Invoice-${b.order_id}.pdf`).catch(() => toast.error('Gagal membuat invoice.'))}
+                      title="Unduh invoice PDF"
                       className="flex items-center gap-1 text-xs font-extrabold text-brand-600 border-2 border-brand-500/40 bg-brand-50 px-2.5 py-1.5 rounded-xl hover:bg-brand-100 transition-colors"
                     >
-                      <Receipt className="w-3.5 h-3.5" strokeWidth={2.5} /> Struk
+                      <Receipt className="w-3.5 h-3.5" strokeWidth={2.5} /> Invoice
                     </button>
                   )}
                   {(b.status === 'pending' || b.status === 'onsite') && (

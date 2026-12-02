@@ -11,7 +11,8 @@ class PromoCodeController extends Controller
 {
     public function index(): JsonResponse
     {
-        $promos = PromoCode::latest()->get()->map(fn (PromoCode $p) => [
+        // Personal referral / reward codes are managed by the referral program, not listed here
+        $promos = PromoCode::where('kind', 'promo')->latest()->get()->map(fn (PromoCode $p) => [
             ...$p->toArray(),
             'used_count' => $p->usedCount(),
             'label'      => $p->label(),
@@ -22,12 +23,16 @@ class PromoCodeController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        return response()->json(PromoCode::create($this->validated($request)), 201);
+        $promo = PromoCode::create($this->validated($request));
+        \App\Services\Activity::log('promo.created', "Kode promo {$promo->code} dibuat ({$promo->label()})", $promo);
+
+        return response()->json($promo, 201);
     }
 
     public function update(Request $request, PromoCode $promoCode): JsonResponse
     {
         $promoCode->update($this->validated($request, $promoCode));
+        \App\Services\Activity::log('promo.updated', "Kode promo {$promoCode->code} diubah", $promoCode, array_diff_key($promoCode->getChanges(), ['updated_at' => 1]));
 
         return response()->json($promoCode->fresh());
     }
@@ -36,6 +41,7 @@ class PromoCodeController extends Controller
     {
         // Bookings keep their discount amount; the link to the code is nulled by the FK
         $promoCode->delete();
+        \App\Services\Activity::log('promo.deleted', "Kode promo {$promoCode->code} dihapus");
 
         return response()->json(['message' => 'Kode promo dihapus.']);
     }
