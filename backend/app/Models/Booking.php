@@ -24,6 +24,9 @@ class Booking extends Model
     /** Max consecutive 30-minute sessions in one booking (4 = 2 hours). */
     public const MAX_SESSIONS = 4;
 
+    /** Max photobox sessions in one booking (also capped by the studio's hourly quota). */
+    public const MAX_PHOTOBOX_SESSIONS = 10;
+
     protected $appends = ['end_time'];
 
     protected function casts(): array
@@ -61,19 +64,41 @@ class Booking extends Model
         return $this->belongsToMany(Slot::class, 'booking_slot')->orderBy('start_time');
     }
 
-    /** End of the last session, "HH:MM" — slots are consecutive, so first start + n × 30 min. */
+    /** End of the last session, "HH:MM" — slots are consecutive, so first start + n × 30 min. Null for a photobox (only an arrival time). */
     public function getEndTimeAttribute(): ?string
     {
-        if (! $this->slot) return null;
+        if (! $this->slot || $this->isPhotobox()) return null;
 
         return \Carbon\Carbon::parse($this->slot->start_time)
             ->addMinutes(\App\Services\SlotGenerator::SLOT_MINUTES * max(1, (int) $this->sessions))
             ->format('H:i');
     }
 
+    public function isPhotobox(): bool
+    {
+        return (bool) $this->studio?->isPhotobox();
+    }
+
+    /** "14:00 – 15:00", or just the arrival time "14:00" for a photobox. */
     public function timeRange(): string
     {
-        return substr($this->slot->start_time, 0, 5) . ' – ' . $this->end_time;
+        $start = substr($this->slot->start_time, 0, 5);
+
+        return $this->isPhotobox() ? $start : $start . ' – ' . $this->end_time;
+    }
+
+    /** "60 menit" for a studio, "2 sesi photobox" for a photobox. */
+    public function lengthLabel(): string
+    {
+        return $this->isPhotobox() ? "{$this->sessions} sesi photobox" : ($this->sessions * \App\Services\SlotGenerator::SLOT_MINUTES) . ' menit';
+    }
+
+    /** When the booking is over: end of the sessions, or end of the arrival hour for a photobox. */
+    public function endsAt(): \Carbon\Carbon
+    {
+        return $this->isPhotobox()
+            ? \Carbon\Carbon::parse($this->slot->date . ' ' . $this->slot->end_time)
+            : $this->startsAt()->addMinutes(\App\Services\SlotGenerator::SLOT_MINUTES * max(1, (int) $this->sessions));
     }
 
     private function slotIds(): array
@@ -86,6 +111,10 @@ class Booking extends Model
     /** Mark every held slot as booked (payment done). */
     public function bookSlots(): void
     {
+        if ($this->isPhotobox()) {
+            \App\Services\SlotBooker::syncQuota($this->slotIds()); // shared hour: full only when the quota is used up
+            return;
+        }
         Slot::whereIn('id', $this->slotIds())->update(['status' => 'booked', 'locked_until' => null]);
     }
 
@@ -206,6 +235,12 @@ class Booking extends Model
     public function releaseSlots(): void
     {
         $ids = $this->slotIds();
+
+        // Photobox hour: recount (this booking no longer holds once its status moved on)
+        if ($this->isPhotobox()) {
+            \App\Services\SlotBooker::syncQuota($ids);
+            return;
+        }
 
         $takenByOthers = DB::table('booking_slot')
             ->join('bookings', 'bookings.id', '=', 'booking_slot.booking_id')

@@ -56,7 +56,7 @@ class MailDetails
         return self::ticket([
             'Studio'   => $b->studio?->name,
             'Tanggal'  => $b->slot ? Carbon::parse($b->slot->date)->locale('id')->translatedFormat('l, d F Y') : null,
-            'Waktu'    => $b->slot ? $b->timeRange() . ' WIB (' . ($b->sessions * 30) . ' menit)' : null,
+            ($b->isPhotobox() ? 'Jam datang' : 'Waktu') => $b->slot ? $b->timeRange() . ' WIB (' . $b->lengthLabel() . ')' : null,
             'Add-on'   => $b->addons->isNotEmpty() ? $b->addons->map(fn ($a) => $a->qty > 1 ? "{$a->name} ×{$a->qty}" : $a->name)->implode(', ') : null,
             ...$extra,
             '---'      => true,

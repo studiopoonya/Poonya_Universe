@@ -109,18 +109,24 @@ class ScheduleController extends Controller
         // Make sure the day exists before showing it
         \App\Services\SlotGenerator::forDay(\App\Models\Studio::findOrFail($data['studio_id']), \Carbon\Carbon::parse($data['date']));
 
+        $studio = \App\Models\Studio::findOrFail($data['studio_id']);
         $slots = Slot::where('studio_id', $data['studio_id'])
             ->whereDate('date', $data['date'])
             ->orderBy('start_time')
-            ->with(['bookings' => fn ($q) => $q->whereIn('status', ['pending', 'onsite', 'confirmed'])->select('bookings.id', 'customer_name', 'status')])
+            ->with(['bookings' => fn ($q) => $q->whereIn('status', ['pending', 'onsite', 'confirmed'])->select('bookings.id', 'customer_name', 'status', 'sessions')])
             ->get()
             ->map(fn (Slot $s) => [
                 'id'         => $s->id,
                 'start_time' => substr($s->start_time, 0, 5),
                 'end_time'   => substr($s->end_time, 0, 5),
                 'status'     => $s->status,
-                'customer'   => $s->bookings->first()?->customer_name,
-                'onsite'     => $s->bookings->first()?->status === 'onsite', // reserved, not locked
+                'customer'   => $studio->isPhotobox()
+                    ? $s->bookings->pluck('customer_name')->implode(', ')
+                    : $s->bookings->first()?->customer_name,
+                'onsite'     => ! $studio->isPhotobox() && $s->bookings->first()?->status === 'onsite', // reserved, not locked
+                // Photobox: sessions sold out of the hour's quota
+                'used'       => $studio->isPhotobox() ? (int) $s->bookings->sum('sessions') : null,
+                'quota'      => $studio->isPhotobox() ? $studio->quota() : null,
             ]);
 
         return response()->json($slots);

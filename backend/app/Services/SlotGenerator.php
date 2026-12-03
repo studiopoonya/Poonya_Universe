@@ -12,6 +12,7 @@ use Illuminate\Support\Collection;
  */
 class SlotGenerator
 {
+    /** Session length of a (self photo) studio; a photobox uses 1-hour arrival slots instead. */
     public const SLOT_MINUTES = 30;
 
     /** How far ahead customers can book; slots beyond this are not created on demand. */
@@ -31,18 +32,19 @@ class SlotGenerator
         $closeAt = Carbon::parse("$day {$opHour->close_time}");
         $now     = now();
         $rows    = [];
+        $minutes = $studio->slotMinutes(); // 30-min sessions, or 1-hour arrival times for a photobox
 
-        while ($current->copy()->addMinutes(self::SLOT_MINUTES)->lte($closeAt)) {
+        while ($current->copy()->addMinutes($minutes)->lte($closeAt)) {
             $rows[] = [
                 'studio_id'  => $studio->id,
                 'date'       => $day,
                 'start_time' => $current->toTimeString(),
-                'end_time'   => $current->copy()->addMinutes(self::SLOT_MINUTES)->toTimeString(),
+                'end_time'   => $current->copy()->addMinutes($minutes)->toTimeString(),
                 'status'     => 'available',
                 'created_at' => $now,
                 'updated_at' => $now,
             ];
-            $current->addMinutes(self::SLOT_MINUTES);
+            $current->addMinutes($minutes);
         }
 
         // Unique (studio_id, date, start_time) makes this safe to run concurrently / repeatedly

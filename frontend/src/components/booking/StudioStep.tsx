@@ -146,17 +146,20 @@ export default function StudioStep({ onNext, initialValue }: Props) {
                     <span className="absolute top-3 left-3 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-white border-2 border-ink">
                       👥 Max {studio.capacity}
                     </span>
+                    <span className={`absolute top-3 right-3 text-[11px] font-extrabold px-2.5 py-1 rounded-full border-2 border-ink ${studio.type === 'photobox' ? 'bg-amber-300 text-ink' : 'bg-brand-500 text-white'}`}>
+                      {studio.type === 'photobox' ? '🎞️ Photobox' : '📸 Self Studio'}
+                    </span>
                     {/* label */}
                     <div
                       className="absolute inset-x-0 bottom-0 px-4 pb-4 pt-12"
                       style={{ background: 'linear-gradient(to top, rgba(26,26,46,.95), rgba(26,26,46,.5) 55%, transparent)' }}
                     >
                       <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-white/70">
-                        {studio.name.split(' — ')[1] ?? 'Studio'}
+                        {studio.name.split(' — ')[1] ?? (studio.type === 'photobox' ? 'Photobox' : 'Self Studio')}
                       </p>
                       <p className="text-lg font-extrabold text-white leading-tight">{studio.name.split(' — ')[0]}</p>
                       <p className="text-sm font-extrabold text-amber-300 mt-0.5">
-                        {formatIDR(studio.price)}<span className="text-white/60 font-bold text-xs"> / sesi</span>
+                        {formatIDR(studio.price)}<span className="text-white/60 font-bold text-xs"> / {studio.type === 'photobox' ? 'sesi' : '30 menit'}</span>
                       </p>
                     </div>
                   </button>
@@ -205,7 +208,7 @@ export default function StudioStep({ onNext, initialValue }: Props) {
                     <p className="font-extrabold text-ink truncate">{current.name}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="font-extrabold text-ink">{formatIDR(current.price)}</p>
+                    <p className="font-extrabold text-ink">{formatIDR(current.price)}<span className="text-[11px] font-bold text-gray-400"> / {current.type === 'photobox' ? 'sesi' : '30 menit'}</span></p>
                     {current.weekend_price && current.weekend_price !== current.price && (
                       <p className="text-[11px] font-bold text-amber-600">Weekend {formatIDR(current.weekend_price)}</p>
                     )}

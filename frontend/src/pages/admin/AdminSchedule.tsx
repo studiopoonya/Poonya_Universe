@@ -11,7 +11,7 @@ import Select from '@/components/ui/Select'
 
 interface Hour { weekday: number; is_open: boolean; open_time: string; close_time: string }
 interface ClosedDate { id: number; date: string; reason: string | null }
-interface AdminSlot { id: number; start_time: string; end_time: string; status: string; customer: string | null; onsite?: boolean }
+interface AdminSlot { id: number; start_time: string; end_time: string; status: string; customer: string | null; onsite?: boolean; used?: number | null; quota?: number | null }
 
 const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 const ORDER = [1, 2, 3, 4, 5, 6, 0] // Monday first
@@ -199,6 +199,8 @@ function SlotBlockCard() {
                 className={`py-2.5 rounded-xl border-2 text-sm font-extrabold transition-colors ${style(s)}`}
               >
                 {s.start_time}
+                {/* Photobox: sessions sold out of the hour's quota */}
+                {s.quota != null && <span className="block text-[10px] font-bold opacity-70 no-underline">{s.used ?? 0}/{s.quota} sesi</span>}
               </button>
             ))}
           </div>
@@ -206,7 +208,7 @@ function SlotBlockCard() {
             {[
               ['bg-white border-ink', 'Tersedia — klik untuk blokir'],
               ['bg-gray-200 border-gray-400', 'Diblokir — klik untuk buka'],
-              ['bg-green-100 border-green-400', 'Dibooking'],
+              ['bg-green-100 border-green-400', 'Dibooking (photobox: kuota penuh)'],
               ['bg-amber-100 border-amber-400', 'Sedang dibayar'],
             ].map(([cls, label]) => (
               <span key={label} className="inline-flex items-center gap-1.5">

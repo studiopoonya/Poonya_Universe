@@ -121,6 +121,7 @@ class ManageBookingController extends Controller
             'start_time'       => $b->slot ? substr($b->slot->start_time, 0, 5) : null,
             'end_time'         => $b->end_time,
             'sessions'         => $b->sessions,
+            'photobox'         => $b->isPhotobox(),
             'amount'           => $b->payment?->amount,
             'payment_status'   => $b->payment?->status,
             'refund_amount'    => $b->payment?->refund_amount,

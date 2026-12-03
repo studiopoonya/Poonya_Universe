@@ -35,15 +35,27 @@ class SlotController extends Controller
             SlotGenerator::forDay(Studio::findOrFail($request->studio_id), $date);
         }
 
-        $slots = $query()
-            ->orderBy('start_time')
-            ->get()
-            ->map(fn ($slot) => [
+        $studio = Studio::findOrFail($request->studio_id);
+        $slots  = $query()->orderBy('start_time')->get();
+
+        // Photobox: an hour is shared — say how many sessions are still free in it
+        $used = $studio->isPhotobox() ? \App\Services\SlotBooker::usedBySlot($slots->pluck('id')->all()) : [];
+
+        $slots = $slots->map(function ($slot) use ($studio, $used) {
+            $open = $slot->status === 'available' && ! $slot->hasStarted();
+            $row  = [
                 'id'           => $slot->id,
                 'start_time'   => substr($slot->start_time, 0, 5),
                 'end_time'     => substr($slot->end_time, 0, 5),
-                'is_available' => $slot->status === 'available' && ! $slot->hasStarted(),
-            ]);
+                'is_available' => $open,
+            ];
+            if ($studio->isPhotobox()) {
+                $row['remaining']    = $open ? max(0, $studio->quota() - ($used[$slot->id] ?? 0)) : 0;
+                $row['is_available'] = $row['remaining'] > 0;
+            }
+
+            return $row;
+        });
 
         return response()->json($slots);
     }

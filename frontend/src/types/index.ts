@@ -2,6 +2,10 @@ export interface Studio {
   id: number
   name: string
   slug: string
+  /** studio = self photo studio booked by length; photobox = arrival hour + N sessions, hour shared up to the quota */
+  type: 'studio' | 'photobox'
+  /** Photobox: sessions sold per arrival hour */
+  session_quota?: number | null
   description: string
   price: number
   weekend_price?: number | null
@@ -18,6 +22,8 @@ export interface Slot {
   start_time: string
   end_time: string
   is_available: boolean
+  /** Photobox only: sessions still free in this hour */
+  remaining?: number
 }
 
 export interface BookingPayload {

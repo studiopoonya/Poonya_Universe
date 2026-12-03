@@ -18,14 +18,24 @@ function useAdminStudios() {
 
 // ─── form helpers ─────────────────────────────────────────────────────────────
 
+type StudioType = Studio['type']
+
 const EMPTY_FORM = {
+  type: 'studio' as StudioType, session_quota: '',
   name: '', description: '', price: '', weekend_price: '', capacity: '',
   features: '', color: '#7C3AED', is_active: true,
 }
 type FormState = typeof EMPTY_FORM
 
+const TYPE_OPTIONS: { value: StudioType; emoji: string; title: string; desc: string }[] = [
+  { value: 'studio',   emoji: '📸', title: 'Self Studio', desc: 'Dihitung per durasi (30 menit). Satu jam untuk satu customer.' },
+  { value: 'photobox', emoji: '🎞️', title: 'Photobox',    desc: 'Dihitung per sesi. Customer pilih hari & jam datang.' },
+]
+
 function fromStudio(s: Studio): FormState {
   return {
+    type:        s.type ?? 'studio',
+    session_quota: s.session_quota ? String(s.session_quota) : '',
     name:        s.name,
     description: s.description,
     price:       String(s.price),
@@ -39,6 +49,8 @@ function fromStudio(s: Studio): FormState {
 
 function buildFormData(form: FormState, thumbFile: File | null): FormData {
   const fd = new FormData()
+  fd.append('type',        form.type)
+  if (form.type === 'photobox') fd.append('session_quota', form.session_quota)
   fd.append('name',        form.name)
   fd.append('description', form.description)
   fd.append('price',       form.price)
@@ -88,6 +100,7 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
   const fileRef               = useRef<HTMLInputElement>(null)
 
   const set = (k: keyof FormState, v: string | boolean) => setForm(f => ({ ...f, [k]: v }))
+  const photobox = form.type === 'photobox'
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -123,10 +136,11 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.93, y: 16 }}
         transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-        className="bg-white rounded-3xl border-2 border-ink shadow-cartoon-xl w-full max-w-lg max-h-[92vh] overflow-y-auto"
+        // Header and buttons stay put; only the fields scroll (the scrollbar no longer runs over the rounded border)
+        className="bg-white rounded-3xl border-2 border-ink shadow-cartoon-xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden"
       >
         {/* header */}
-        <div className="px-6 py-5 border-b-2 border-ink flex items-center justify-between sticky top-0 bg-white z-10 rounded-t-3xl">
+        <div className="shrink-0 px-6 py-5 border-b-2 border-ink flex items-center justify-between bg-white">
           <h2 className="text-lg font-extrabold text-ink">
             {studio ? 'Edit Studio' : 'Tambah Studio'}
           </h2>
@@ -135,11 +149,38 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
           </button>
         </div>
 
-        <form onSubmit={e => { e.preventDefault(); mutation.mutate() }} className="p-6 space-y-5">
+        <form onSubmit={e => { e.preventDefault(); mutation.mutate() }} className="flex flex-col min-h-0 flex-1">
+         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 space-y-5">
+
+          {/* Type: self studio (by length) or photobox (by session) */}
+          <div>
+            <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-2">Tipe</label>
+            <div className="grid grid-cols-2 gap-3">
+              {TYPE_OPTIONS.map((t) => {
+                const on = form.type === t.value
+                return (
+                  <button
+                    key={t.value} type="button" onClick={() => set('type', t.value)} aria-pressed={on}
+                    className={`text-left p-3.5 rounded-2xl border-2 border-ink transition-all duration-100 ${
+                      on ? 'bg-brand-500 text-white shadow-cartoon-sm -translate-x-0.5 -translate-y-0.5' : 'bg-white text-ink hover:bg-surface-subtle'}`}
+                  >
+                    <span className="text-xl">{t.emoji}</span>
+                    <p className="text-sm font-extrabold mt-1">{t.title}</p>
+                    <p className={`text-[11px] font-semibold leading-snug mt-0.5 ${on ? 'text-white/75' : 'text-gray-400'}`}>{t.desc}</p>
+                  </button>
+                )
+              })}
+            </div>
+            {studio && form.type !== studio.type && (
+              <p className="text-[11px] font-semibold text-amber-600 mt-2">
+                Jadwal mendatang akan dibuat ulang ({form.type === 'photobox' ? 'per 1 jam' : 'per 30 menit'}). Hanya bisa jika belum ada booking aktif.
+              </p>
+            )}
+          </div>
 
           {/* Image upload */}
           <div>
-            <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-2">Foto Studio</label>
+            <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-2">Foto</label>
             <div
               onClick={() => fileRef.current?.click()}
               className="relative w-full h-44 rounded-2xl border-2 border-dashed border-ink cursor-pointer overflow-hidden group hover:border-brand-500 transition-colors"
@@ -178,7 +219,7 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
           {/* Price + Capacity */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">Harga / sesi (Rp)</label>
+              <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">{photobox ? 'Harga / sesi (Rp)' : 'Harga / 30 menit (Rp)'}</label>
               <input required type="number" min={0} value={form.price} onChange={e => set('price', e.target.value)} placeholder="75000" className={inputCls} />
             </div>
             <div>
@@ -186,10 +227,17 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
               <input type="number" min={0} value={form.weekend_price} onChange={e => set('weekend_price', e.target.value)} placeholder="Sama" className={inputCls} />
               <p className="text-[11px] font-semibold text-gray-400 mt-1">Sabtu & Minggu. Kosongkan jika sama.</p>
             </div>
-            <div className="col-span-2">
+            <div className={photobox ? '' : 'col-span-2'}>
               <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">Kapasitas (orang)</label>
               <input required type="number" min={1} value={form.capacity} onChange={e => set('capacity', e.target.value)} placeholder="4" className={inputCls} />
             </div>
+            {photobox && (
+              <div>
+                <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">Kuota sesi / jam</label>
+                <input required type="number" min={1} max={100} value={form.session_quota} onChange={e => set('session_quota', e.target.value)} placeholder="6" className={inputCls} />
+                <p className="text-[11px] font-semibold text-gray-400 mt-1">Maks. sesi yang bisa dijual di tiap jam.</p>
+              </div>
+            )}
           </div>
 
           {/* Features */}
@@ -222,8 +270,10 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
             </button>
           </div>
 
+         </div>
+
           {/* Buttons */}
-          <div className="flex gap-3 pt-2">
+          <div className="shrink-0 flex gap-3 px-6 py-4 border-t-2 border-ink bg-white">
             <button type="button" onClick={onClose}
               className="flex-1 py-3 rounded-2xl border-2 border-ink text-sm font-extrabold text-gray-600 bg-white shadow-cartoon-sm hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-cartoon active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100">
               Batal
@@ -263,10 +313,13 @@ function StudioCard({
       <div className="relative h-48 w-full overflow-hidden">
         <StudioImage studio={studio} />
         {/* status badge */}
-        <div className="absolute top-3 left-3">
+        <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
           <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold border-2 border-ink shadow-cartoon-sm ${studio.is_active ? 'bg-green-400 text-white' : 'bg-gray-200 text-gray-600'}`}>
             <BadgeCheck className="w-3 h-3" strokeWidth={3} />
             {studio.is_active ? 'Aktif' : 'Nonaktif'}
+          </span>
+          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold border-2 border-ink shadow-cartoon-sm ${studio.type === 'photobox' ? 'bg-amber-300 text-ink' : 'bg-brand-500 text-white'}`}>
+            {studio.type === 'photobox' ? '🎞️ Photobox' : '📸 Self Studio'}
           </span>
         </div>
         {/* action buttons */}
@@ -312,7 +365,8 @@ function StudioCard({
           <div>
             <p className="text-2xl font-extrabold text-ink">{formatIDR(studio.price)}</p>
             <p className="text-[11px] font-bold text-gray-400">
-              per sesi{studio.weekend_price ? ` · weekend ${formatIDR(studio.weekend_price)}` : ''}
+              {studio.type === 'photobox' ? `per sesi · kuota ${studio.session_quota ?? 1}/jam` : 'per 30 menit'}
+              {studio.weekend_price ? ` · weekend ${formatIDR(studio.weekend_price)}` : ''}
             </p>
           </div>
           <div className="flex items-center gap-1.5 text-gray-500 bg-surface-subtle border-2 border-ink rounded-xl px-3 py-1.5 shadow-cartoon-sm">

@@ -45,6 +45,7 @@ class SlotController extends Controller
         abort_if($slot->status !== 'blocked', 422, 'Slot tidak sedang diblokir.');
 
         $slot->update(['status' => 'available']);
+        \App\Services\SlotBooker::syncQuota([$slot->id]); // a photobox hour may already be full
         \App\Services\Activity::log('schedule.slot_unblocked', "Slot {$slot->date} " . substr($slot->start_time, 0, 5) . ' dibuka lagi', $slot);
 
         return response()->json(['message' => 'Slot diaktifkan kembali.']);

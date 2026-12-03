@@ -33,7 +33,8 @@ class BookingController extends Controller
                 // Pay at the studio: a reservation that does NOT lock the slots (nothing to pay → treat as online)
                 $onsite = ($data['payment_method'] ?? 'online') === 'onsite' && $quote['total'] > 0;
                 if ($onsite) {
-                    abort_if(SlotBooker::hasOnsiteReservation($slots), response()->json([
+                    // (A photobox hour is shared: reservations simply count against its quota)
+                    abort_if(! $studio->isPhotobox() && SlotBooker::hasOnsiteReservation($slots), response()->json([
                         'message' => 'Jam ini sudah direservasi orang lain untuk bayar di tempat. Bayar via QRIS untuk langsung mengamankannya, atau pilih jam lain.',
                         'code'    => 'SLOT_RESERVED',
                     ], 409));
@@ -59,7 +60,9 @@ class BookingController extends Controller
                     'notes'          => $data['notes'] ?? null,
                     // An onsite reservation lapses once its session is over
                     'expires_at'     => $onsite
-                        ? \Carbon\Carbon::parse($slot->date . ' ' . $slot->start_time)->addMinutes(30 * $sessions)
+                        ? ($studio->isPhotobox()
+                            ? \Carbon\Carbon::parse($slot->date . ' ' . $slot->end_time)
+                            : \Carbon\Carbon::parse($slot->date . ' ' . $slot->start_time)->addMinutes(30 * $sessions))
                         : now()->addMinutes(15),
                 ]);
                 SlotBooker::attach($booking, $slots);
@@ -186,7 +189,7 @@ class BookingController extends Controller
             'studio_id'  => ['required', 'integer', 'exists:studios,id'],
             'slot_id'    => ['required', 'integer', 'exists:slots,id'],
             'promo_code' => ['nullable', 'string', 'max:32'],
-            'sessions'   => ['nullable', 'integer', 'between:1,' . Booking::MAX_SESSIONS],
+            'sessions'   => ['nullable', 'integer', 'between:1,' . Booking::MAX_PHOTOBOX_SESSIONS],
             'addons'     => ['nullable', 'array', 'max:20'],
             'addons.*'   => ['integer', 'between:0,20'],
             'email'      => ['nullable', 'string', 'max:255'],
@@ -266,6 +269,7 @@ class BookingController extends Controller
             'start_time' => $booking->slot ? substr($booking->slot->start_time, 0, 5) : null,
             'end_time'   => $booking->end_time,
             'sessions'   => $booking->sessions,
+            'photobox'   => $booking->isPhotobox(),
         ]);
     }
 }

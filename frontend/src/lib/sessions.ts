@@ -1,4 +1,4 @@
-import type { Slot } from '@/types'
+import type { Slot, Studio } from '@/types'
 
 /** Max 30-minute sessions per booking — keep in sync with Booking::MAX_SESSIONS. */
 export const MAX_SESSIONS = 4
@@ -21,3 +21,20 @@ export function runFrom(slots: Slot[], i: number, sessions: number): Slot[] | nu
 
 export const durationLabel = (sessions: number) =>
   SESSION_OPTIONS.find((o) => o.sessions === sessions)?.label ?? `${sessions * 30} menit`
+
+/** Max photobox sessions per booking — keep in sync with Booking::MAX_PHOTOBOX_SESSIONS. */
+export const MAX_PHOTOBOX_SESSIONS = 10
+
+export const isPhotobox = (studio?: Pick<Studio, 'type'> | null) => studio?.type === 'photobox'
+
+/** Most sessions one booking can take in this studio (photobox: also capped by the hourly quota). */
+export const maxSessionsFor = (studio?: Pick<Studio, 'type' | 'session_quota'> | null) =>
+  isPhotobox(studio) ? Math.min(MAX_PHOTOBOX_SESSIONS, Math.max(1, studio?.session_quota ?? 1)) : MAX_SESSIONS
+
+/** "30 menit" / "1 jam" for a studio, "2 sesi photobox" for a photobox. */
+export const lengthLabel = (sessions: number, photobox: boolean) =>
+  photobox ? `${sessions} sesi photobox` : durationLabel(sessions)
+
+/** "14:00 – 15:00 WIB", or just the arrival time "14:00 WIB" when there is no end (photobox). */
+export const timeLabel = (start?: string | null, end?: string | null) =>
+  start ? `${start.slice(0, 5)}${end ? ` – ${end.slice(0, 5)}` : ''} WIB` : null

@@ -239,7 +239,7 @@ export default function AdminDashboard() {
               <div key={b.id} className="px-5 md:px-6 py-3.5 flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2">
                 <div className="w-28 shrink-0">
                   <p className="text-xs font-extrabold text-ink">{format(parseISO(b.slot.date), 'EEE, d MMM', { locale: idLocale })}</p>
-                  <p className="text-xs font-bold text-gray-400">{b.slot.start_time.slice(0, 5)} – {b.end_time}</p>
+                  <p className="text-xs font-bold text-gray-400">{b.slot.start_time.slice(0, 5)}{b.end_time ? ` – ${b.end_time}` : ` · ${b.sessions ?? 1} sesi`}</p>
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-extrabold text-ink truncate">{b.customer_name}</p>

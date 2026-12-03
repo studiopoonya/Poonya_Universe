@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   format, addDays, startOfDay, isSameDay, parseISO,
@@ -9,7 +9,8 @@ import { useAvailableSlots } from '@/hooks/useAvailableSlots'
 import PrimaryButton from '@/components/ui/PrimaryButton'
 import StepActions from '@/components/ui/StepActions'
 import SkeletonCard from '@/components/ui/SkeletonCard'
-import { SESSION_OPTIONS, runFrom, durationLabel } from '@/lib/sessions'
+import { SESSION_OPTIONS, runFrom, durationLabel, isPhotobox, maxSessionsFor } from '@/lib/sessions'
+import { useStudios } from '@/hooks/useStudios'
 import type { Slot } from '@/types'
 
 interface Props {
@@ -33,12 +34,28 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
   const [slotId, setSlot]         = useState<number | null>(initialSlotId ?? null)
   const [sessions, setSessions]   = useState<number>(fixedSessions ?? initialSessions ?? 1)
 
+  const { data: studios = [] } = useStudios()
+  const studio   = studios.find((s) => s.id === studioId)
+  const photobox = isPhotobox(studio)
+  const maxSessions = maxSessionsFor(studio)
+
+  // Switching studio ⇄ photobox: keep the picked count within what this studio allows
+  useEffect(() => {
+    if (studio && !fixedSessions && sessions > maxSessions) setSessions(maxSessions)
+  }, [studio, fixedSessions, sessions, maxSessions])
+
   const dateStr = format(date, 'yyyy-MM-dd')
   const { data: slots = [], isLoading } = useAvailableSlots(studioId, dateStr)
-  // The picked start + the following sessions, only if all of them are free and back to back
+
+  // Studio: the picked start + the following sessions, only if all are free and back to back.
+  // Photobox: one arrival hour, which must still have room for the sessions.
+  const fits     = (s: Slot) => s.is_available && (s.remaining ?? 0) >= sessions
+  const startFor = (i: number) => (photobox ? (fits(slots[i]) ? [slots[i]] : null) : runFrom(slots, i, sessions))
   const startIdx = slots.findIndex((s: Slot) => s.id === slotId)
-  const run      = startIdx >= 0 ? runFrom(slots, startIdx, sessions) : null
+  const run      = startIdx >= 0 ? startFor(startIdx) : null
   const runIds   = new Set(run?.map((s) => s.id))
+  const timeText = run ? (photobox ? run[0].start_time.slice(0, 5) : `${run[0].start_time.slice(0, 5)} – ${run[run.length - 1].end_time.slice(0, 5)}`) : ''
+  const lengthText = photobox ? `${sessions} sesi` : durationLabel(sessions)
 
   const windowStart = isBefore(startOfMonth(viewMonth), today) ? today : startOfMonth(viewMonth)
   const windowEnd   = endOfMonth(viewMonth)
@@ -53,8 +70,10 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
 
   return (
     <div>
-      <h2 className="text-xl md:text-2xl font-extrabold text-ink mb-1">Pilih Tanggal & Waktu 📅</h2>
-      <p className="text-sm text-gray-400 font-semibold mb-5">Setiap sesi adalah booth pribadi untukmu.</p>
+      <h2 className="text-xl md:text-2xl font-extrabold text-ink mb-1">{photobox ? 'Pilih Hari & Jam Datang 📅' : 'Pilih Tanggal & Waktu 📅'}</h2>
+      <p className="text-sm text-gray-400 font-semibold mb-5">
+        {photobox ? 'Datang di jam yang kamu pilih, lalu foto sebanyak sesi yang kamu beli.' : 'Setiap sesi adalah booth pribadi untukmu.'}
+      </p>
 
       {/* Month navigator */}
       <div className="flex items-center justify-between mb-3 bg-white border-2 border-ink rounded-2xl px-3 py-2 shadow-cartoon-sm">
@@ -121,9 +140,31 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
         <div className="h-px flex-1 bg-ink/10" />
       </div>
 
-      {/* Duration: several 30-minute sessions in a row */}
+      {/* Duration: several 30-minute sessions in a row — or, for a photobox, how many sessions */}
       {fixedSessions ? (
-        <p className="text-xs font-bold text-gray-500 mb-3">Durasi: {durationLabel(fixedSessions)} (sesuai booking)</p>
+        <p className="text-xs font-bold text-gray-500 mb-3">
+          {photobox ? `Jumlah: ${fixedSessions} sesi photobox` : `Durasi: ${durationLabel(fixedSessions)}`} (sesuai booking)
+        </p>
+      ) : photobox ? (
+        <div className="mb-4 flex items-center justify-between gap-3 bg-white border-2 border-ink rounded-2xl px-4 py-3 shadow-cartoon-sm">
+          <div>
+            <p className="text-[11px] font-extrabold text-gray-400 uppercase tracking-wider">Jumlah sesi</p>
+            <p className="text-xs font-semibold text-gray-400">1 sesi = 1× foto photobox</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button" aria-label="Kurangi sesi" disabled={sessions <= 1}
+              onClick={() => setSessions((n) => Math.max(1, n - 1))}
+              className="w-10 h-10 md:w-9 md:h-9 rounded-xl border-2 border-ink bg-white text-lg font-extrabold text-ink shadow-cartoon-sm disabled:opacity-30 disabled:shadow-none"
+            >−</button>
+            <span className="w-8 text-center text-lg font-extrabold text-ink tabular-nums">{sessions}</span>
+            <button
+              type="button" aria-label="Tambah sesi" disabled={sessions >= maxSessions}
+              onClick={() => setSessions((n) => Math.min(maxSessions, n + 1))}
+              className="w-10 h-10 md:w-9 md:h-9 rounded-xl border-2 border-ink bg-brand-500 text-lg font-extrabold text-white shadow-cartoon-sm disabled:opacity-30 disabled:shadow-none"
+            >+</button>
+          </div>
+        </div>
       ) : (
         <div className="mb-4">
           <p className="text-[11px] font-extrabold text-gray-400 uppercase tracking-wider mb-2">Durasi</p>
@@ -164,7 +205,7 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
                 </div>
               )
               : slots.map((s: Slot, i: number) => {
-                const canStart = !!runFrom(slots, i, sessions)
+                const canStart = !!startFor(i)
                 const isStart  = run && s.id === slotId
                 const inRun    = runIds.has(s.id)
                 return (
@@ -172,7 +213,9 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
                     key={s.id}
                     disabled={!canStart && !inRun}
                     onClick={() => canStart && setSlot(s.id)}
-                    title={s.is_available && !canStart ? `Tidak cukup slot kosong berurutan untuk ${durationLabel(sessions)}` : undefined}
+                    title={s.is_available && !canStart
+                      ? (photobox ? `Sisa ${s.remaining ?? 0} sesi di jam ini` : `Tidak cukup slot kosong berurutan untuk ${durationLabel(sessions)}`)
+                      : undefined}
                     className={`
                       py-3 md:py-2.5 rounded-xl text-sm font-extrabold transition-all duration-100 border-2
                       ${isStart
@@ -187,6 +230,11 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
                     `}
                   >
                     {s.start_time.slice(0, 5)}
+                    {photobox && (
+                      <span className={`block text-[10px] font-bold no-underline ${isStart ? 'text-white/70' : 'text-gray-400'}`}>
+                        {s.is_available ? `sisa ${s.remaining}` : 'penuh'}
+                      </span>
+                    )}
                   </button>
                 )
               })
@@ -196,7 +244,7 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
 
       {run && (
         <p className="text-center text-xs font-extrabold text-brand-600 mt-4">
-          {run[0].start_time.slice(0, 5)} – {run[run.length - 1].end_time.slice(0, 5)} · {durationLabel(sessions)}
+          {photobox ? `Datang jam ${timeText} · ${lengthText}` : `${timeText} · ${lengthText}`}
         </p>
       )}
 
@@ -209,7 +257,7 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
           onClick={() => run && onNext({
             slot_id: run[0].id,
             date: dateStr,
-            time: `${run[0].start_time.slice(0, 5)} – ${run[run.length - 1].end_time.slice(0, 5)}`,
+            time: timeText,
             sessions,
           })}
         >

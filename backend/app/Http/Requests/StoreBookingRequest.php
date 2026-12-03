@@ -44,7 +44,7 @@ class StoreBookingRequest extends FormRequest
             'notes'          => ['nullable', 'string', 'max:1000'],
             'promo_code'     => ['nullable', 'string', 'max:32'],
             'payment_method' => ['nullable', 'in:online,onsite'],
-            'sessions'       => ['nullable', 'integer', 'between:1,' . \App\Models\Booking::MAX_SESSIONS],
+            'sessions'       => ['nullable', 'integer', 'between:1,' . \App\Models\Booking::MAX_PHOTOBOX_SESSIONS], // per-studio limit checked by SlotBooker
             'addons'         => ['nullable', 'array', 'max:20'], // addon id => quantity
             'addons.*'       => ['integer', 'between:0,20'],
         ];

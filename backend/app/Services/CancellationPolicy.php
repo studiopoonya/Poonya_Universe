@@ -92,7 +92,8 @@ class CancellationPolicy
 
             $refund = $refundAmount === null ? $preview['refund_amount'] : max(0, min($refundAmount, $preview['paid']));
 
-            $heldSlots = $booking->status !== 'onsite'; // pay-at-studio reservations never locked their slots
+            // Pay-at-studio reservations never locked their slots — except in a photobox hour, where they count against the quota
+            $heldSlots = $booking->status !== 'onsite' || $booking->isPhotobox();
             $booking->update(['status' => 'cancelled', 'cancelled_at' => now(), 'cancelled_by' => $by]);
             if ($heldSlots) $booking->releaseSlots();
 

@@ -89,7 +89,7 @@
       <tr>
         <td>
           <strong>Sesi Foto · {{ $b->studio?->name }}</strong><br>
-          <span class="muted">{{ $date }}, {{ $b->timeRange() }} WIB<br>{{ $b->sessions }} sesi × 30 menit</span>
+          <span class="muted">{{ $date }}, {{ $b->timeRange() }} WIB<br>{{ $b->isPhotobox() ? $b->sessions . ' sesi photobox' : $b->sessions . ' sesi × 30 menit' }}</span>
         </td>
         <td class="r">{{ $rp($sessionsPrice) }}</td>
       </tr>

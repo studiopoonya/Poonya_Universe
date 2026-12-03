@@ -8,7 +8,7 @@ import api from '@/lib/axios'
 import { formatIDR, downloadFile } from '@/lib/utils'
 import PrimaryButton from '@/components/ui/PrimaryButton'
 import DateTimeStep from '@/components/booking/DateTimeStep'
-import { durationLabel } from '@/lib/sessions'
+import { lengthLabel, timeLabel } from '@/lib/sessions'
 
 interface LookupResult {
   order_id: string
@@ -20,6 +20,7 @@ interface LookupResult {
   start_time: string | null
   end_time: string | null
   sessions: number
+  photobox: boolean
   amount: number | null
   payment_status: string | null
   refund_amount: number | null
@@ -140,8 +141,8 @@ export default function CheckBookingPage() {
                     {[
                       ['Studio',   booking.studio],
                       ['Tanggal',  booking.date && format(parseISO(booking.date), 'EEEE, d MMMM yyyy', { locale: idLocale })],
-                      ['Jam',      booking.start_time && `${booking.start_time} – ${booking.end_time} WIB`],
-                      ['Durasi',   durationLabel(booking.sessions ?? 1)],
+                      [booking.photobox ? 'Jam datang' : 'Jam', timeLabel(booking.start_time, booking.end_time)],
+                      [booking.photobox ? 'Jumlah' : 'Durasi', lengthLabel(booking.sessions ?? 1, booking.photobox)],
                       ['Add-on',   booking.addons.length ? booking.addons.map((a) => (a.qty > 1 ? `${a.name} ×${a.qty}` : a.name)).join(', ') : null],
                       ['Total',    booking.amount != null ? formatIDR(booking.amount) : null],
                       ['Order ID', booking.order_id],

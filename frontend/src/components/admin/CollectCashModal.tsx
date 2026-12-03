@@ -27,7 +27,7 @@ export default function CollectCashModal({ booking, onClose }: { booking: Bookin
   })
 
   const when = booking.slot?.date
-    ? `${format(parseISO(booking.slot.date), 'EEE, d MMM', { locale: idLocale })} · ${booking.slot.start_time.slice(0, 5)}–${booking.end_time ?? booking.slot.end_time.slice(0, 5)}`
+    ? `${format(parseISO(booking.slot.date), 'EEE, d MMM', { locale: idLocale })} · ${booking.slot.start_time.slice(0, 5)}${booking.studio?.type === 'photobox' ? ` · ${booking.sessions ?? 1} sesi` : `–${booking.end_time ?? booking.slot.end_time.slice(0, 5)}`}`
     : ''
 
   return (

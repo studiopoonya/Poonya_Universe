@@ -13,6 +13,11 @@ class Slot extends Model
         return ['locked_until' => 'datetime'];
     }
 
+    public function studio()
+    {
+        return $this->belongsTo(Studio::class);
+    }
+
     public function booking()
     {
         return $this->hasOne(Booking::class);

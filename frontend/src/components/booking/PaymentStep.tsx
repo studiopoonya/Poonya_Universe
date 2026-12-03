@@ -7,7 +7,7 @@ import toast from 'react-hot-toast'
 import api from '@/lib/axios'
 import { openSnap } from '@/lib/snap'
 import { formatIDR, downloadFile } from '@/lib/utils'
-import { durationLabel } from '@/lib/sessions'
+import { isPhotobox, lengthLabel } from '@/lib/sessions'
 import { useStudios } from '@/hooks/useStudios'
 import { useBookingStatus } from '@/hooks/useBookingStatus'
 import PrimaryButton from '@/components/ui/PrimaryButton'
@@ -226,8 +226,8 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
             value={format(parseISO(booking.date), 'EEEE, d MMMM yyyy', { locale: idLocale })}
           />
         )}
-        {booking.time && <Row label="Jam" value={`${booking.time} WIB`} />}
-        <Row label="Durasi" value={durationLabel(booking.sessions ?? 1)} />
+        {booking.time && <Row label={isPhotobox(studio) ? 'Jam datang' : 'Jam'} value={`${booking.time} WIB`} />}
+        <Row label={isPhotobox(studio) ? 'Jumlah' : 'Durasi'} value={lengthLabel(booking.sessions ?? 1, isPhotobox(studio))} />
         <Row label="Nama"    value={(booking as any).customer_name ?? '—'} />
         <Row label="Email"   value={(booking as any).customer_email ?? '—'} />
         <Row label="No. HP"  value={(booking as any).customer_phone ?? '—'} />
