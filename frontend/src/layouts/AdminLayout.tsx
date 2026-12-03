@@ -187,7 +187,7 @@ export default function AdminLayout() {
       <main className="flex-1 min-w-0">
         <div className="max-w-6xl mx-auto px-4 py-6 md:px-6 md:py-8">
           {canSeeBell && (
-            <div className="hidden md:flex justify-end -mb-2 relative z-30">
+            <div className="hidden md:flex justify-end mb-5 relative z-30">
               <NotificationBell />
             </div>
           )}
