@@ -27,9 +27,25 @@ export const MAX_PHOTOBOX_SESSIONS = 10
 
 export const isPhotobox = (studio?: Pick<Studio, 'type'> | null) => studio?.type === 'photobox'
 
-/** Most sessions one booking can take in this studio (photobox: also capped by the hourly quota). */
-export const maxSessionsFor = (studio?: Pick<Studio, 'type' | 'session_quota'> | null) =>
-  isPhotobox(studio) ? Math.min(MAX_PHOTOBOX_SESSIONS, Math.max(1, studio?.session_quota ?? 1)) : MAX_SESSIONS
+/** Photobox sessions per hour on that day (yyyy-MM-dd): Sat/Sun may have their own quota. */
+export const quotaFor = (studio: Pick<Studio, 'session_quota' | 'weekend_session_quota'>, date?: string) => {
+  const day = date ? new Date(`${date}T00:00:00`).getDay() : -1
+  const weekend = (day === 0 || day === 6) && !!studio.weekend_session_quota
+  return Math.max(1, (weekend ? studio.weekend_session_quota : studio.session_quota) ?? 1)
+}
+
+/** Most sessions one booking can take in this studio on that day (photobox: also capped by the hourly quota). */
+export const maxSessionsFor = (studio?: Pick<Studio, 'type' | 'session_quota' | 'weekend_session_quota'> | null, date?: string) =>
+  studio && isPhotobox(studio) ? Math.min(MAX_PHOTOBOX_SESSIONS, quotaFor(studio, date)) : MAX_SESSIONS
+
+/** "Berlaku untuk" choices for add-ons and promo codes ('all' is stored as null). */
+export type StudioScope = 'all' | Studio['type']
+export const SCOPE_OPTIONS: { value: StudioScope; label: string }[] = [
+  { value: 'all', label: 'Semua studio' },
+  { value: 'studio', label: '📸 Self Studio saja' },
+  { value: 'photobox', label: '🎞️ Photobox saja' },
+]
+export const scopeLabel = (t?: Studio['type'] | null) => (t === 'photobox' ? '🎞️ Photobox' : t === 'studio' ? '📸 Self Studio' : null)
 
 /** "30 menit" / "1 jam" for a studio, "2 sesi photobox" for a photobox. */
 export const lengthLabel = (sessions: number, photobox: boolean) =>

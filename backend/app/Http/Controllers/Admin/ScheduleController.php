@@ -126,7 +126,7 @@ class ScheduleController extends Controller
                 'onsite'     => ! $studio->isPhotobox() && $s->bookings->first()?->status === 'onsite', // reserved, not locked
                 // Photobox: sessions sold out of the hour's quota
                 'used'       => $studio->isPhotobox() ? (int) $s->bookings->sum('sessions') : null,
-                'quota'      => $studio->isPhotobox() ? $studio->quota() : null,
+                'quota'      => $studio->isPhotobox() ? $studio->quota($s->date) : null,
             ]);
 
         return response()->json($slots);

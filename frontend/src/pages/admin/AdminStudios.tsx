@@ -21,7 +21,7 @@ function useAdminStudios() {
 type StudioType = Studio['type']
 
 const EMPTY_FORM = {
-  type: 'studio' as StudioType, session_quota: '',
+  type: 'studio' as StudioType, session_quota: '', weekend_session_quota: '',
   name: '', description: '', price: '', weekend_price: '', capacity: '',
   features: '', color: '#7C3AED', is_active: true,
 }
@@ -36,6 +36,7 @@ function fromStudio(s: Studio): FormState {
   return {
     type:        s.type ?? 'studio',
     session_quota: s.session_quota ? String(s.session_quota) : '',
+    weekend_session_quota: s.weekend_session_quota ? String(s.weekend_session_quota) : '',
     name:        s.name,
     description: s.description,
     price:       String(s.price),
@@ -50,7 +51,10 @@ function fromStudio(s: Studio): FormState {
 function buildFormData(form: FormState, thumbFile: File | null): FormData {
   const fd = new FormData()
   fd.append('type',        form.type)
-  if (form.type === 'photobox') fd.append('session_quota', form.session_quota)
+  if (form.type === 'photobox') {
+    fd.append('session_quota', form.session_quota)
+    fd.append('weekend_session_quota', form.weekend_session_quota) // empty = same as weekdays
+  }
   fd.append('name',        form.name)
   fd.append('description', form.description)
   fd.append('price',       form.price)
@@ -238,6 +242,13 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
                 <p className="text-[11px] font-semibold text-gray-400 mt-1">Maks. sesi yang bisa dijual di tiap jam.</p>
               </div>
             )}
+            {photobox && (
+              <div className="col-span-2">
+                <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">Kuota weekend / jam</label>
+                <input type="number" min={1} max={100} value={form.weekend_session_quota} onChange={e => set('weekend_session_quota', e.target.value)} placeholder="Sama" className={inputCls} />
+                <p className="text-[11px] font-semibold text-gray-400 mt-1">Sabtu & Minggu, misalnya lebih banyak saat ramai. Kosongkan jika sama.</p>
+              </div>
+            )}
           </div>
 
           {/* Features */}
@@ -365,7 +376,7 @@ function StudioCard({
           <div>
             <p className="text-2xl font-extrabold text-ink">{formatIDR(studio.price)}</p>
             <p className="text-[11px] font-bold text-gray-400">
-              {studio.type === 'photobox' ? `per sesi · kuota ${studio.session_quota ?? 1}/jam` : 'per 30 menit'}
+              {studio.type === 'photobox' ? `per sesi · kuota ${studio.session_quota ?? 1}/jam${studio.weekend_session_quota ? ` (weekend ${studio.weekend_session_quota})` : ''}` : 'per 30 menit'}
               {studio.weekend_price ? ` · weekend ${formatIDR(studio.weekend_price)}` : ''}
             </p>
           </div>

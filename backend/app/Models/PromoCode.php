@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class PromoCode extends Model
 {
-    protected $fillable = ['code', 'kind', 'owner_email', 'source_booking_id', 'type', 'value', 'max_uses', 'starts_at', 'ends_at', 'is_active'];
+    protected $fillable = ['code', 'kind', 'studio_type', 'owner_email', 'source_booking_id', 'type', 'value', 'max_uses', 'starts_at', 'ends_at', 'is_active'];
 
     protected function casts(): array
     {

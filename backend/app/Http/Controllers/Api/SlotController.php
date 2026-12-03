@@ -50,7 +50,7 @@ class SlotController extends Controller
                 'is_available' => $open,
             ];
             if ($studio->isPhotobox()) {
-                $row['remaining']    = $open ? max(0, $studio->quota() - ($used[$slot->id] ?? 0)) : 0;
+                $row['remaining']    = $open ? max(0, $studio->quota($slot->date) - ($used[$slot->id] ?? 0)) : 0;
                 $row['is_available'] = $row['remaining'] > 0;
             }
 

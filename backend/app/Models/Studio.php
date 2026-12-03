@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Studio extends Model
 {
     protected $fillable = [
-        'name', 'slug', 'type', 'description', 'price', 'weekend_price', 'capacity', 'session_quota',
+        'name', 'slug', 'type', 'description', 'price', 'weekend_price', 'capacity', 'session_quota', 'weekend_session_quota',
         'features', 'thumbnail_url', 'color', 'is_active', 'sort_order',
     ];
 
@@ -17,6 +17,7 @@ class Studio extends Model
             'price'         => 'integer',
             'weekend_price' => 'integer',
             'session_quota' => 'integer',
+            'weekend_session_quota' => 'integer',
             'features'  => 'array',
             'is_active' => 'boolean',
         ];
@@ -36,16 +37,24 @@ class Studio extends Model
         return $this->isPhotobox() ? 60 : 30;
     }
 
-    /** Photobox sessions sold per arrival hour. */
-    public function quota(): int
+    /** Photobox sessions sold per arrival hour on that day (Sat/Sun may have their own quota). */
+    public function quota(?string $date = null): int
     {
-        return max(1, (int) $this->session_quota);
+        $weekend = $date && \Carbon\Carbon::parse($date)->isWeekend() && $this->weekend_session_quota;
+
+        return max(1, (int) ($weekend ? $this->weekend_session_quota : $this->session_quota));
     }
 
-    /** Most sessions one booking can take. */
-    public function maxSessions(): int
+    /** Most sessions one booking can take (on that day). */
+    public function maxSessions(?string $date = null): int
     {
-        return $this->isPhotobox() ? min(Booking::MAX_PHOTOBOX_SESSIONS, $this->quota()) : Booking::MAX_SESSIONS;
+        return $this->isPhotobox() ? min(Booking::MAX_PHOTOBOX_SESSIONS, $this->quota($date)) : Booking::MAX_SESSIONS;
+    }
+
+    /** Does an add-on / promo limited to $type (null = every studio) apply here? */
+    public function accepts(?string $type): bool
+    {
+        return $type === null || $type === $this->type;
     }
 
     public function slots()

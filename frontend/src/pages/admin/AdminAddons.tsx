@@ -5,9 +5,11 @@ import { Plus, Pencil, Trash2, X, PackagePlus } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '@/lib/axios'
 import { formatIDR } from '@/lib/utils'
+import Select from '@/components/ui/Select'
+import { SCOPE_OPTIONS, scopeLabel, type StudioScope } from '@/lib/sessions'
 import type { Addon } from '@/types'
 
-const EMPTY = { name: '', description: '', price: '', max_qty: '1', is_active: true, sort_order: '0' }
+const EMPTY = { name: '', description: '', price: '', max_qty: '1', scope: 'all' as StudioScope, is_active: true, sort_order: '0' }
 type Form = typeof EMPTY
 
 const inputCls = 'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-300 bg-white shadow-cartoon-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30'
@@ -20,13 +22,14 @@ function AddonModal({ addon, onClose }: { addon: Addon | null; onClose: () => vo
   const qc = useQueryClient()
   const [form, setForm] = useState<Form>(addon ? {
     name: addon.name, description: addon.description ?? '', price: String(addon.price),
-    max_qty: String(addon.max_qty), is_active: addon.is_active ?? true, sort_order: String(addon.sort_order ?? 0),
+    max_qty: String(addon.max_qty), scope: addon.studio_type ?? 'all', is_active: addon.is_active ?? true, sort_order: String(addon.sort_order ?? 0),
   } : EMPTY)
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }))
 
   const save = useMutation({
     mutationFn: () => {
-      const body = { ...form, price: Number(form.price), max_qty: Number(form.max_qty), sort_order: Number(form.sort_order || 0), description: form.description || null }
+      const { scope, ...rest } = form
+      const body = { ...rest, studio_type: scope === 'all' ? null : scope, price: Number(form.price), max_qty: Number(form.max_qty), sort_order: Number(form.sort_order || 0), description: form.description || null }
       return addon ? api.put(`/admin/addons/${addon.id}`, body) : api.post('/admin/addons', body)
     },
     onSuccess: () => {
@@ -72,6 +75,12 @@ function AddonModal({ addon, onClose }: { addon: Addon | null; onClose: () => vo
         <p className="text-xs font-semibold text-gray-400 -mt-3">
           Maks. 1 = tombol "Tambah" biasa. Lebih dari 1 = customer bisa pilih jumlahnya (misal cetak 3 lembar).
         </p>
+
+        <div>
+          <label className={labelCls}>Berlaku untuk</label>
+          <Select value={form.scope} onChange={(v) => set('scope', v)} ariaLabel="Berlaku untuk" options={SCOPE_OPTIONS} />
+          <p className="text-xs font-semibold text-gray-400 mt-1.5">Misalnya "Cetak tambahan" hanya untuk photobox, "Kostum" hanya untuk self studio.</p>
+        </div>
 
         <div className="grid grid-cols-2 gap-3 items-end">
           <div>
@@ -141,6 +150,7 @@ export default function AdminAddons() {
                 </span>
               </div>
               {a.description && <p className="text-xs font-semibold text-gray-400">{a.description}</p>}
+              <p className="text-[11px] font-extrabold text-gray-500 mt-1.5">{scopeLabel(a.studio_type) ? `Hanya ${scopeLabel(a.studio_type)}` : 'Semua studio'}</p>
               <div className="flex gap-2 mt-4">
                 <button onClick={() => setEditing(a)} className="flex items-center gap-1 text-xs font-extrabold px-3 py-1.5 rounded-xl border-2 border-ink bg-white shadow-cartoon-sm">
                   <Pencil className="w-3.5 h-3.5" /> Edit

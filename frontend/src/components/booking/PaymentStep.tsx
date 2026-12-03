@@ -49,7 +49,9 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
     staleTime: 5 * 60_000,
   })
 
-  const chosen = Object.fromEntries(Object.entries(addons).filter(([, q]) => q > 0))
+  // Add-ons limited to self studios / photobox only show for that kind of studio
+  const offered = (extras?.addons ?? []).filter((a) => !a.studio_type || a.studio_type === studio?.type)
+  const chosen = Object.fromEntries(Object.entries(addons).filter(([id, q]) => q > 0 && offered.some((o) => o.id === Number(id))))
   const setQty = (id: number, qty: number) => setAddons((a) => ({ ...a, [id]: qty }))
 
   // Server-side price (weekend price + promo + add-ons) — the exact amount that will be charged
@@ -234,11 +236,11 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
       </div>
 
       {/* Add-ons */}
-      {!bookingResult && !!extras?.addons.length && (
+      {!bookingResult && !!offered.length && (
         <div className="mb-5">
           <p className="text-[11px] font-extrabold text-gray-400 uppercase tracking-wider mb-2">Tambahan (opsional)</p>
           <div className="space-y-2">
-            {extras.addons.map((a) => {
+            {offered.map((a) => {
               const qty = addons[a.id] ?? 0
               return (
                 <div key={a.id} className={`flex items-center gap-3 rounded-2xl border-2 p-3 transition-colors ${qty ? 'border-brand-500 bg-brand-50' : 'border-ink/15 bg-white'}`}>

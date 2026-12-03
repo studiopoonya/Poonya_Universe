@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 /** An extra sold with a booking: prints, an extra person, props… */
 class Addon extends Model
 {
-    protected $fillable = ['name', 'description', 'price', 'max_qty', 'is_active', 'sort_order'];
+    protected $fillable = ['name', 'description', 'price', 'max_qty', 'studio_type', 'is_active', 'sort_order'];
 
     protected function casts(): array
     {

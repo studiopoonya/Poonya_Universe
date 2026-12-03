@@ -222,7 +222,8 @@ class BookingController extends Controller
         $ref = Referral::settings();
 
         return response()->json([
-            'addons'              => Addon::active()->get(['id', 'name', 'description', 'price', 'max_qty']),
+            // studio_type: null = every studio, else only that kind (the form filters by the picked studio)
+            'addons'              => Addon::active()->get(['id', 'name', 'description', 'price', 'max_qty', 'studio_type']),
             'cancellation_policy' => CancellationPolicy::summary(),
             'referral'            => $ref['enabled'] ? ['friend_percent' => $ref['friend_percent']] : null,
         ]);

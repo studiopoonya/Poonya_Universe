@@ -38,8 +38,9 @@ class SlotBooker
         $studio = Studio::findOrFail($studioId);
         if ($studio->isPhotobox()) {
             // One arrival hour; the sessions must fit in what's left of its quota
-            abort_if($sessions > $studio->maxSessions(), 422, "Maksimal {$studio->maxSessions()} sesi per booking.");
-            $left = $studio->quota() - self::usedSessions($start->id, $exceptBookingId);
+            $max = $studio->maxSessions($start->date);
+            abort_if($sessions > $max, 422, "Maksimal {$max} sesi per booking di hari ini.");
+            $left = $studio->quota($start->date) - self::usedSessions($start->id, $exceptBookingId);
             if ($start->status === 'blocked' || $left < $sessions) {
                 throw (new ModelNotFoundException)->setModel(Slot::class);
             }
@@ -83,7 +84,7 @@ class SlotBooker
         // Photobox: nothing to lock or bump — the hour just fills up (full → 'booked')
         if (Studio::find($studioId)?->isPhotobox()) {
             $slot = $slots->first();
-            $full = self::usedSessions($slot->id, $exceptBookingId) + $sessions >= $slot->studio->quota();
+            $full = self::usedSessions($slot->id, $exceptBookingId) + $sessions >= $slot->studio->quota($slot->date);
             $slot->update(['status' => $full ? 'booked' : 'available', 'locked_until' => null]);
 
             return $slots;
@@ -176,7 +177,7 @@ class SlotBooker
 
         $used = self::usedBySlot($slots->pluck('id')->all());
         foreach ($slots as $s) {
-            $status = ($used[$s->id] ?? 0) >= $s->studio->quota() ? 'booked' : 'available';
+            $status = ($used[$s->id] ?? 0) >= $s->studio->quota($s->date) ? 'booked' : 'available';
             if ($s->status !== $status || $s->locked_until) $s->update(['status' => $status, 'locked_until' => null]);
         }
     }

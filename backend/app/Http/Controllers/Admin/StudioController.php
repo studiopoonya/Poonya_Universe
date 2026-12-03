@@ -55,7 +55,7 @@ class StudioController extends Controller
         if ($typeChanged) {
             // Rebuild upcoming days with the new slot length (never-booked free slots only)
             $studio->slots()->where('date', '>=', today()->toDateString())->whereIn('status', ['available', 'blocked'])->whereDoesntHave('bookings')->delete();
-        } elseif ($studio->isPhotobox() && $studio->wasChanged('session_quota')) {
+        } elseif ($studio->isPhotobox() && ($studio->wasChanged('session_quota') || $studio->wasChanged('weekend_session_quota'))) {
             // A new quota can fill or free upcoming hours
             \App\Services\SlotBooker::syncQuota($studio->slots()->where('date', '>=', today()->toDateString())->pluck('id')->all());
         }
@@ -92,6 +92,7 @@ class StudioController extends Controller
             'name'        => ["{$sometimes}required", 'string', 'max:100'],
             'type'        => ['sometimes', 'in:' . implode(',', Studio::TYPES)],
             'session_quota' => ['nullable', 'required_if:type,photobox', 'integer', 'min:1', 'max:100'],
+            'weekend_session_quota' => ['nullable', 'integer', 'min:1', 'max:100'],
             'description' => ['nullable', 'string'],
             'price'       => ["{$sometimes}required", 'integer', 'min:0'],
             'weekend_price' => ['nullable', 'integer', 'min:0'],
@@ -106,7 +107,7 @@ class StudioController extends Controller
         // The form sends an empty `features` value when every feature was removed
         if (array_key_exists('features', $data)) $data['features'] ??= [];
 
-        if (($data['type'] ?? null) === 'studio') $data['session_quota'] = null;
+        if (($data['type'] ?? null) === 'studio') $data['session_quota'] = $data['weekend_session_quota'] = null;
 
         return $data;
     }

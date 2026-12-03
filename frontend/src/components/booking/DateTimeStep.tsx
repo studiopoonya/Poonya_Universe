@@ -37,14 +37,14 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
   const { data: studios = [] } = useStudios()
   const studio   = studios.find((s) => s.id === studioId)
   const photobox = isPhotobox(studio)
-  const maxSessions = maxSessionsFor(studio)
 
-  // Switching studio ⇄ photobox: keep the picked count within what this studio allows
+  const dateStr = format(date, 'yyyy-MM-dd')
+  const maxSessions = maxSessionsFor(studio, dateStr) // weekend photobox quota may differ
+
+  // Switching studio ⇄ photobox (or weekend → weekday): keep the picked count within what's allowed
   useEffect(() => {
     if (studio && !fixedSessions && sessions > maxSessions) setSessions(maxSessions)
   }, [studio, fixedSessions, sessions, maxSessions])
-
-  const dateStr = format(date, 'yyyy-MM-dd')
   const { data: slots = [], isLoading } = useAvailableSlots(studioId, dateStr)
 
   // Studio: the picked start + the following sessions, only if all are free and back to back.

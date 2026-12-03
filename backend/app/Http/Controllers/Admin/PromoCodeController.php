@@ -58,6 +58,7 @@ class PromoCodeController extends Controller
             'starts_at' => ['nullable', 'date'],
             'ends_at'   => ['nullable', 'date', 'after_or_equal:starts_at'],
             'is_active' => ['boolean'],
+            'studio_type' => ['nullable', 'in:' . implode(',', \App\Models\Studio::TYPES)], // null = every studio
         ], [
             'code.regex' => 'Kode promo hanya boleh huruf, angka, - dan _.',
         ]);

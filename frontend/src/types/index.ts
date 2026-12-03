@@ -6,6 +6,8 @@ export interface Studio {
   type: 'studio' | 'photobox'
   /** Photobox: sessions sold per arrival hour */
   session_quota?: number | null
+  /** Photobox: sessions per hour on Sat/Sun (null = same as weekdays) */
+  weekend_session_quota?: number | null
   description: string
   price: number
   weekend_price?: number | null
@@ -45,6 +47,8 @@ export interface Addon {
   description?: string | null
   price: number
   max_qty: number
+  /** Only offered for this kind of studio (null = every studio) */
+  studio_type?: Studio['type'] | null
   is_active?: boolean
   sort_order?: number
 }

@@ -31,12 +31,12 @@ class Pricing
 
         if ($code !== '') {
             $promo = PromoCode::where('code', $code)->first();
-            $error = $promo ? ($promo->unusableReason() ?? self::personalCodeError($promo, $email)) : 'Kode promo tidak ditemukan.';
+            $error = $promo ? ($promo->unusableReason() ?? self::studioTypeError($promo, $studio) ?? self::personalCodeError($promo, $email)) : 'Kode promo tidak ditemukan.';
             if ($error) $promo = null;
         }
 
         $discount = $promo ? $promo->discountFor($base) : 0;
-        [$lines, $addonsError] = self::addonLines($addons);
+        [$lines, $addonsError] = self::addonLines($addons, $studio);
         $addonsTotal = array_sum(array_column($lines, 'total'));
 
         return [
@@ -52,6 +52,14 @@ class Pricing
             'promo'        => $promo,
             'promo_error'  => $error,
         ];
+    }
+
+    /** A promo limited to self studios / photobox used on the other kind. */
+    private static function studioTypeError(PromoCode $promo, Studio $studio): ?string
+    {
+        if ($studio->accepts($promo->studio_type)) return null;
+
+        return 'Kode promo ini hanya berlaku untuk ' . ($promo->studio_type === 'photobox' ? 'Photobox' : 'Self Studio') . '.';
     }
 
     /**
@@ -80,7 +88,7 @@ class Pricing
      * @param  array<int|string, int>  $wanted  addon id => quantity (0 / missing = not taken)
      * @return array{0: list<array{addon_id:int, name:string, price:int, qty:int, total:int}>, 1: ?string}
      */
-    private static function addonLines(array $wanted): array
+    private static function addonLines(array $wanted, Studio $studio): array
     {
         $wanted = array_filter(array_map('intval', $wanted), fn ($q) => $q > 0);
         if (! $wanted) return [[], null];
@@ -91,7 +99,7 @@ class Pricing
 
         foreach ($wanted as $id => $qty) {
             $addon = $found->get((int) $id);
-            if (! $addon) {
+            if (! $addon || ! $studio->accepts($addon->studio_type)) {
                 $error = 'Salah satu add-on sudah tidak tersedia. Silakan pilih ulang.';
                 continue;
             }

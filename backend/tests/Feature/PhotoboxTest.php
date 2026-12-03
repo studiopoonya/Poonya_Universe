@@ -170,4 +170,33 @@ class PhotoboxTest extends TestCase
 
         $this->asUser($this->admin())->putJson("/api/admin/studios/{$studio->id}", ['type' => 'photobox', 'session_quota' => 6])->assertStatus(422);
     }
+
+    public function test_weekend_has_its_own_quota(): void
+    {
+        $studio = $this->studio(['type' => 'photobox', 'session_quota' => 2, 'weekend_session_quota' => 5]);
+        $sat = today()->addDays(7); while (! $sat->isSaturday()) $sat->addDay();
+        $weekendHour = $this->slot($studio, $sat, '14:00');
+        $weekdayHour = $this->hour($studio);
+
+        $this->book($weekendHour, ['sessions' => 4]);                                     // fits 5 on Saturday
+        $this->assertSame('available', $weekendHour->fresh()->status);
+        $this->postJson('/api/bookings', $this->bookingPayload($weekdayHour, ['sessions' => 3]))->assertStatus(422); // weekday max 2
+    }
+
+    public function test_addons_and_promos_can_be_limited_to_one_kind_of_studio(): void
+    {
+        $print  = \App\Models\Addon::create(['name' => 'Cetak tambahan', 'price' => 10000, 'max_qty' => 5, 'studio_type' => 'photobox', 'is_active' => true]);
+        $promo  = \App\Models\PromoCode::create(['code' => 'BOXHEMAT', 'kind' => 'promo', 'studio_type' => 'photobox', 'type' => 'percent', 'value' => 10, 'is_active' => true]);
+        $box    = $this->hour($this->photobox());
+        $studio = $this->slot($this->studio());
+
+        $q = fn (Slot $slot) => $this->getJson('/api/quote?' . http_build_query(['studio_id' => $slot->studio_id, 'slot_id' => $slot->id, 'promo_code' => 'BOXHEMAT', 'addons' => [$print->id => 1]]))->assertOk();
+
+        $q($box)->assertJsonPath('promo_error', null)->assertJsonPath('addons_error', null)->assertJsonPath('addons_total', 10000);
+        $q($studio)->assertJsonPath('promo_error', 'Kode promo ini hanya berlaku untuk Photobox.')
+            ->assertJsonPath('addons_total', 0);
+        $this->assertNotNull($q($studio)->json('addons_error'));
+
+        $this->getJson('/api/booking-extras')->assertJsonPath('addons.0.studio_type', 'photobox');
+    }
 }

@@ -46,6 +46,7 @@ class AddonController extends Controller
             'description' => ['nullable', 'string', 'max:255'],
             'price'       => ['required', 'integer', 'min:0', 'max:100000000'],
             'max_qty'     => ['required', 'integer', 'between:1,20'],
+            'studio_type' => ['nullable', 'in:' . implode(',', \App\Models\Studio::TYPES)], // null = every studio
             'is_active'   => ['boolean'],
             'sort_order'  => ['nullable', 'integer', 'min:0'],
         ]);

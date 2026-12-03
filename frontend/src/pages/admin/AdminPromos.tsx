@@ -7,6 +7,8 @@ import api from '@/lib/axios'
 import DatePicker from '@/components/ui/DatePicker'
 import Select from '@/components/ui/Select'
 import ReferralCard from '@/components/admin/ReferralCard'
+import { SCOPE_OPTIONS, scopeLabel, type StudioScope } from '@/lib/sessions'
+import type { Studio } from '@/types'
 
 interface Promo {
   id: number
@@ -17,11 +19,13 @@ interface Promo {
   starts_at: string | null
   ends_at: string | null
   is_active: boolean
+  /** Only for this kind of studio (null = every studio) */
+  studio_type: Studio['type'] | null
   used_count: number
   label: string
 }
 
-const EMPTY = { code: '', type: 'percent' as 'percent' | 'fixed', value: '', max_uses: '', starts_at: '', ends_at: '', is_active: true }
+const EMPTY = { code: '', type: 'percent' as 'percent' | 'fixed', value: '', max_uses: '', starts_at: '', ends_at: '', scope: 'all' as StudioScope, is_active: true }
 type Form = typeof EMPTY
 
 const inputCls = 'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-300 bg-white shadow-cartoon-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30'
@@ -32,14 +36,16 @@ function PromoModal({ promo, onClose }: { promo: Promo | null; onClose: () => vo
   const [form, setForm] = useState<Form>(promo ? {
     code: promo.code, type: promo.type, value: String(promo.value),
     max_uses: promo.max_uses ? String(promo.max_uses) : '',
-    starts_at: promo.starts_at ?? '', ends_at: promo.ends_at ?? '', is_active: promo.is_active,
+    starts_at: promo.starts_at ?? '', ends_at: promo.ends_at ?? '', scope: promo.studio_type ?? 'all', is_active: promo.is_active,
   } : EMPTY)
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }))
 
   const save = useMutation({
     mutationFn: () => {
+      const { scope, ...rest } = form
       const body = {
-        ...form,
+        ...rest,
+        studio_type: scope === 'all' ? null : scope,
         value: Number(form.value),
         max_uses: form.max_uses ? Number(form.max_uses) : null,
         starts_at: form.starts_at || null,
@@ -103,6 +109,11 @@ function PromoModal({ promo, onClose }: { promo: Promo | null; onClose: () => vo
             <label className={labelCls}>Berakhir</label>
             <DatePicker value={form.ends_at} onChange={(v) => set('ends_at', v)} min={form.starts_at || undefined} clearable placeholder="Tanpa batas" />
           </div>
+        </div>
+
+        <div>
+          <label className={labelCls}>Berlaku untuk</label>
+          <Select value={form.scope} onChange={(v) => set('scope', v)} ariaLabel="Berlaku untuk" options={SCOPE_OPTIONS} />
         </div>
 
         <label className="flex items-center gap-3 text-sm font-extrabold text-ink">
@@ -177,6 +188,7 @@ export default function AdminPromos() {
                 </span>
               </div>
               <p className="text-xs font-semibold text-gray-400">{period(p)}</p>
+              <p className="text-xs font-semibold text-gray-400">{scopeLabel(p.studio_type) ? `Hanya ${scopeLabel(p.studio_type)}` : 'Semua studio'}</p>
               <p className="text-xs font-semibold text-gray-400">
                 Dipakai {p.used_count}{p.max_uses ? ` / ${p.max_uses}` : ''} kali
               </p>
