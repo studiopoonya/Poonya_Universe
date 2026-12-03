@@ -6,6 +6,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use App\Support\MailDetails;
 
 /**
  * Queued and sent only after the surrounding DB transaction commits, so a mail
@@ -28,41 +29,49 @@ class BookingConfirmed extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $booking = $this->booking->loadMissing(['studio', 'slot', 'addons']);
-        $slot    = $booking->slot;
+        $booking = $this->booking->loadMissing(['studio', 'slot', 'addons', 'payment']);
+        $paid    = $this->kind !== 'onsite' && \App\Services\Receipt::available($booking);
+        $amount  = MailDetails::rupiah($booking->payment?->amount);
 
         $mail = (new MailMessage)
             ->subject(match ($this->kind) {
-                'rescheduled' => 'Jadwal Booking Diubah — ',
-                'onsite'      => 'Reservasi Bayar di Tempat — ',
-                default       => 'Booking Dikonfirmasi — ',
+                'rescheduled' => '🔁 Jadwal Booking Diubah — ',
+                'onsite'      => '🧾 Reservasi Bayar di Studio — ',
+                default       => '🎉 Booking Dikonfirmasi — ',
             } . config('app.name'))
-            ->greeting('Halo, ' . $booking->customer_name . '!')
+            ->greeting('Halo, ' . $booking->customer_name . '! 👋')
             ->line(match ($this->kind) {
-                'rescheduled' => 'Jadwal booking kamu sudah berhasil diubah. Berikut jadwal barunya:',
-                'onsite'      => 'Reservasi kamu tercatat. Pembayaran dilakukan di studio saat datang.',
-                default       => 'Pembayaran berhasil dan booking kamu sudah dikonfirmasi.',
+                'rescheduled' => MailDetails::badge('🔁 Jadwal baru', 'info'),
+                'onsite'      => MailDetails::badge('🧾 Bayar di studio', 'warning'),
+                default       => MailDetails::badge('✓ Lunas & terkonfirmasi', 'success'),
             })
-            ->line("**Studio:** {$booking->studio?->name}")
-            ->line('**Tanggal:** ' . \Carbon\Carbon::parse($slot->date)->locale('id')->translatedFormat('l, d F Y'))
-            ->line('**Waktu:** ' . $booking->timeRange() . ' WIB (' . ($booking->sessions * 30) . ' menit)')
-            ->lineIf($booking->addons->isNotEmpty(), '**Add-on:** ' . $booking->addons->map(fn ($a) => $a->qty > 1 ? "{$a->name} ×{$a->qty}" : $a->name)->implode(', '))
-            ->line("**Order ID:** {$booking->order_id}")
-            ->lineIf($this->kind === 'onsite', '**Penting:** jadwal ini belum terkunci. Jika ada customer lain yang membayar online lebih dulu, reservasi ini otomatis batal dan kamu akan diberi tahu lewat email.')
+            ->line(match ($this->kind) {
+                'rescheduled' => 'Jadwal booking kamu sudah berhasil diubah. Ini detail barunya:',
+                'onsite'      => 'Reservasi kamu sudah tercatat. Pembayaran dilakukan di studio saat kamu datang.',
+                default       => 'Yay, pembayaran berhasil dan sesi foto kamu sudah dikonfirmasi! Ini detailnya:',
+            })
+            ->line(MailDetails::booking($booking, [
+                $this->kind === 'onsite' ? 'Bayar di studio' : 'Total dibayar' => $amount,
+            ]))
+            ->lineIf($this->kind === 'onsite', MailDetails::note('⚠️ Jadwal ini belum terkunci. Kalau ada customer lain yang bayar online lebih dulu, reservasi ini otomatis batal dan kamu dapat email. Mau aman? Bayar via QRIS di halaman Cek Booking.'))
+            ->lineIf($paid, '🧾 **Invoice PDF** (cap LUNAS) terlampir di email ini.')
             ->action('Cek / Ubah Jadwal', rtrim(config('app.frontend_url'), '/') . '/cek-booking?order_id=' . urlencode($booking->order_id))
-            ->line('Ubah jadwal bisa dilakukan sekali, paling lambat 24 jam sebelum sesi.')
-            ->line('**Kebijakan pembatalan:** ' . \App\Services\CancellationPolicy::summary());
+            ->line('Ubah jadwal bisa sekali, paling lambat 24 jam sebelum sesi. **Kebijakan pembatalan:** ' . \App\Services\CancellationPolicy::summary());
 
         // Personal referral code, once the customer has one (created when the booking was confirmed)
         if ($this->kind !== 'onsite' && $ref = \App\Services\Referral::codeFor($booking->customer_email)) {
             $reward = \App\Services\Referral::settings()['reward_percent'];
-            $mail->line("🎁 **Ajak teman, dapat diskon!** Bagikan kode **{$ref->code}**: temanmu dapat diskon {$ref->value}% untuk booking pertamanya, dan kamu dapat kode diskon {$reward}% setelah dia bayar.");
+            $mail->line(MailDetails::gift(
+                '🎁 Ajak teman, dapat diskon!',
+                "Temanmu dapat diskon {$ref->value}% untuk booking pertamanya, kamu dapat kode diskon {$reward}% setelah dia bayar.",
+                $ref->code,
+            ));
         }
 
-        $mail->line('Sampai jumpa di studio!');
+        $mail->line('Sampai jumpa di studio! 📸');
 
         // Paid → the PDF receipt goes along (a broken PDF must never stop the confirmation)
-        if ($this->kind !== 'onsite' && \App\Services\Receipt::available($booking)) {
+        if ($paid) {
             try {
                 $mail->attachData(\App\Services\Receipt::render($booking), \App\Services\Receipt::filename($booking), ['mime' => 'application/pdf']);
             } catch (\Throwable $e) {

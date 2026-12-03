@@ -7,6 +7,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use App\Support\MailDetails;
 
 /** Tells the customer their booking was cancelled, and what happens to their money. */
 class BookingCancelled extends Notification implements ShouldQueue
@@ -25,18 +26,19 @@ class BookingCancelled extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $b = $this->booking->loadMissing(['studio', 'slot']);
+        $b = $this->booking->loadMissing(['studio', 'slot', 'addons']);
 
         return (new MailMessage)
             ->subject('Booking Dibatalkan — ' . config('app.name'))
             ->greeting('Halo, ' . $b->customer_name . '!')
-            ->line('Booking kamu sudah dibatalkan.')
-            ->line("**Studio:** {$b->studio?->name}")
-            ->line('**Jadwal:** ' . \Carbon\Carbon::parse($b->slot->date)->locale('id')->translatedFormat('l, d F Y') . ', ' . $b->timeRange() . ' WIB')
-            ->line("**Order ID:** {$b->order_id}")
-            ->lineIf($this->refund > 0, '**Refund:** ' . Receipt::rupiah($this->refund) . '. Admin akan menghubungi kamu untuk proses pengembalian dana.')
+            ->line(MailDetails::badge('✕ Dibatalkan', 'error'))
+            ->line('Booking kamu sudah dibatalkan. Ini detailnya:')
+            ->line(MailDetails::booking($b, [
+                'Refund' => $this->refund > 0 ? MailDetails::rupiah($this->refund) : ($this->paid > 0 ? 'Tidak ada (sesuai kebijakan)' : null),
+            ]))
+            ->lineIf($this->refund > 0, 'Admin akan menghubungi kamu untuk proses pengembalian dana **' . MailDetails::rupiah($this->refund) . '**.')
             ->lineIf($this->refund === 0 && $this->paid > 0, 'Sesuai kebijakan pembatalan, booking ini tidak mendapat refund.')
             ->action('Booking Jadwal Lain', rtrim(config('app.frontend_url'), '/') . '/booking')
-            ->line('Semoga bisa ketemu di lain waktu!');
+            ->line('Semoga bisa ketemu di lain waktu! 💜');
     }
 }

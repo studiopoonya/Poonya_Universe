@@ -25,19 +25,25 @@ import api from '@/lib/axios'
 import NotificationBell from '@/components/admin/NotificationBell'
 import toast from 'react-hot-toast'
 
+/** Menu sections, in the order shown. Daily work first, setup in the middle, system things last. */
+const NAV_GROUPS = ['Utama', 'Studio & Penjualan', 'Sistem'] as const
+
 const NAV_ITEMS = [
-  { to: '/admin',          label: 'Dashboard', icon: LayoutDashboard, end: true,  permission: 'dashboard', adminOnly: false },
-  { to: '/admin/bookings', label: 'Bookings',  icon: CalendarCheck,              permission: 'bookings',  adminOnly: false },
-  { to: '/admin/studios',  label: 'Studio',    icon: Store,                      permission: 'studios',   adminOnly: false },
-  { to: '/admin/schedule', label: 'Jadwal',    icon: CalendarClock,              permission: 'studios',   adminOnly: false },
-  { to: '/admin/addons',   label: 'Add-on',    icon: PackagePlus,                permission: 'studios',   adminOnly: false },
-  { to: '/admin/promos',   label: 'Promo & Referral', icon: Ticket,              permission: 'promos',    adminOnly: false },
-  { to: '/admin/reports',  label: 'Laporan',   icon: PieChart,                   permission: 'reports',   adminOnly: false },
-  { to: '/admin/logs',     label: 'Log Aktivitas', icon: ScrollText,             permission: 'logs',      adminOnly: true  },
-  { to: '/admin/accounts', label: 'Accounts',  icon: Users,                      permission: 'accounts',  adminOnly: true  },
-  { to: '/admin/email',    label: 'Email',     icon: Mail,                       permission: 'email',     adminOnly: true  },
-  { to: '/admin/backup',   label: 'Backup & Status', icon: DatabaseBackup,       permission: 'backup',    adminOnly: true  },
-  { to: '/admin/settings', label: 'Settings',  icon: Settings2,                  permission: 'settings',  adminOnly: false },
+  // Utama: what's used every day
+  { group: 'Utama',              to: '/admin',          label: 'Dashboard',        icon: LayoutDashboard, end: true, permission: 'dashboard', adminOnly: false },
+  { group: 'Utama',              to: '/admin/bookings', label: 'Bookings',         icon: CalendarCheck,   permission: 'bookings',  adminOnly: false },
+  { group: 'Utama',              to: '/admin/reports',  label: 'Laporan',          icon: PieChart,        permission: 'reports',   adminOnly: false },
+  // What customers can book and pay for
+  { group: 'Studio & Penjualan', to: '/admin/studios',  label: 'Studio',           icon: Store,           permission: 'studios',   adminOnly: false },
+  { group: 'Studio & Penjualan', to: '/admin/schedule', label: 'Jadwal',           icon: CalendarClock,   permission: 'studios',   adminOnly: false },
+  { group: 'Studio & Penjualan', to: '/admin/addons',   label: 'Add-on',           icon: PackagePlus,     permission: 'studios',   adminOnly: false },
+  { group: 'Studio & Penjualan', to: '/admin/promos',   label: 'Promo & Referral', icon: Ticket,          permission: 'promos',    adminOnly: false },
+  // Setup and health of the system
+  { group: 'Sistem',             to: '/admin/settings', label: 'Settings',         icon: Settings2,       permission: 'settings',  adminOnly: false },
+  { group: 'Sistem',             to: '/admin/email',    label: 'Email',            icon: Mail,            permission: 'email',     adminOnly: true  },
+  { group: 'Sistem',             to: '/admin/accounts', label: 'Accounts',         icon: Users,           permission: 'accounts',  adminOnly: true  },
+  { group: 'Sistem',             to: '/admin/backup',   label: 'Backup & Status',  icon: DatabaseBackup,  permission: 'backup',    adminOnly: true  },
+  { group: 'Sistem',             to: '/admin/logs',     label: 'Log Sistem',       icon: ScrollText,      permission: 'logs',      adminOnly: true  },
 ]
 
 function getSavedUser() {
@@ -139,34 +145,45 @@ export default function AdminLayout() {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-0.5">
-          {navItems.map((item) => {
-            const Icon = item.icon
+        <nav className="flex-1 overflow-y-auto px-3 py-3">
+          {NAV_GROUPS.map((group) => {
+            const items = navItems.filter((item) => item.group === group)
+            if (items.length === 0) return null
             return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-extrabold transition-all duration-100 border-2
-                   ${isActive
-                     ? 'bg-brand-500 text-white border-ink shadow-cartoon-sm -translate-x-0.5 -translate-y-0.5'
-                     : 'text-gray-400 border-transparent hover:bg-surface-subtle hover:text-ink hover:border-ink hover:shadow-cartoon-sm'}`
-                }
-              >
-                <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={2.5} />
-                {item.label}
-              </NavLink>
+              <div key={group} className="mb-2 last:mb-0">
+                <p className="px-4 pt-1 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-gray-300">{group}</p>
+                <div className="space-y-0.5">
+                  {items.map((item) => {
+                    const Icon = item.icon
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.end}
+                        className={({ isActive }) =>
+                          `flex items-center gap-3 px-4 py-2 rounded-2xl text-sm font-extrabold transition-all duration-100 border-2
+                           ${isActive
+                             ? 'bg-brand-500 text-white border-ink shadow-cartoon-sm -translate-x-0.5 -translate-y-0.5'
+                             : 'text-gray-400 border-transparent hover:bg-surface-subtle hover:text-ink hover:border-ink hover:shadow-cartoon-sm'}`
+                        }
+                      >
+                        <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={2.5} />
+                        {item.label}
+                      </NavLink>
+                    )
+                  })}
+                </div>
+              </div>
             )
           })}
         </nav>
 
         {/* Logout */}
-        <div className="px-3 py-4 border-t-3 border-ink space-y-1">
+        <div className="px-3 py-2.5 border-t-3 border-ink space-y-0.5">
           <NavLink
             to="/admin/security"
             className={({ isActive }) =>
-              `w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-extrabold border-2 transition-all duration-100
+              `w-full flex items-center gap-3 px-4 py-2 rounded-2xl text-sm font-extrabold border-2 transition-all duration-100
                ${isActive ? 'bg-brand-500 text-white border-ink shadow-cartoon-sm' : 'text-gray-400 border-transparent hover:bg-surface-subtle hover:text-ink'}`
             }
           >
@@ -175,7 +192,7 @@ export default function AdminLayout() {
           </NavLink>
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-extrabold text-gray-400 border-2 border-transparent hover:bg-rose-50 hover:text-rose-500 hover:border-rose-300 hover:shadow-[3px_3px_0_#fca5a5] transition-all duration-100"
+            className="w-full flex items-center gap-3 px-4 py-2 rounded-2xl text-sm font-extrabold text-gray-400 border-2 border-transparent hover:bg-rose-50 hover:text-rose-500 hover:border-rose-300 hover:shadow-[3px_3px_0_#fca5a5] transition-all duration-100"
           >
             <LogOut className="w-[18px] h-[18px] shrink-0" strokeWidth={2.5} />
             Logout

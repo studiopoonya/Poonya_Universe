@@ -52,7 +52,7 @@ export default function AdminActivity() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-ink">Log Aktivitas</h1>
+        <h1 className="text-2xl font-extrabold text-ink">Log Sistem</h1>
         <p className="text-sm font-semibold text-gray-400 mt-0.5">Semua yang terjadi di sistem: booking, pembayaran, perubahan oleh admin/staff, login, dan error server.</p>
       </div>
 

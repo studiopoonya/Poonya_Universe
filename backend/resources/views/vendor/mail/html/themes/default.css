@@ -1,0 +1,443 @@
+/* Poonya Studio email theme — same look as the website: cream page, ink outlines,
+   cartoon "shadow" (thicker right/bottom border, which works in every mail app,
+   unlike box-shadow), purple + amber accents. Inlined into each email when sent. */
+
+body,
+body *:not(html):not(style):not(br):not(tr):not(code) {
+    box-sizing: border-box;
+    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    position: relative;
+}
+
+body {
+    -webkit-text-size-adjust: none;
+    background-color: #FFF8F0;
+    color: #4B5563;
+    height: 100%;
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+    width: 100% !important;
+}
+
+p,
+ul,
+ol,
+blockquote {
+    line-height: 1.6;
+    text-align: left;
+}
+
+a {
+    color: #7C3AED;
+}
+
+a img {
+    border: none;
+}
+
+/* Typography */
+
+h1 {
+    color: #1A1A2E;
+    font-size: 22px;
+    font-weight: 800;
+    margin-top: 0;
+    margin-bottom: 12px;
+    text-align: left;
+}
+
+h2 {
+    color: #1A1A2E;
+    font-size: 18px;
+    font-weight: 800;
+    margin-top: 0;
+    text-align: left;
+}
+
+h3 {
+    color: #1A1A2E;
+    font-size: 15px;
+    font-weight: 800;
+    margin-top: 0;
+    text-align: left;
+}
+
+p {
+    font-size: 15px;
+    line-height: 1.6em;
+    margin-top: 0;
+    margin-bottom: 14px;
+    text-align: left;
+}
+
+p.sub {
+    font-size: 12px;
+}
+
+strong {
+    color: #1A1A2E;
+}
+
+img {
+    max-width: 100%;
+}
+
+/* Layout */
+
+.wrapper {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    background-color: #FFF8F0;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+.content {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+/* Header: the brand badge */
+
+.header {
+    padding: 28px 0 22px;
+    text-align: center;
+}
+
+.header a {
+    color: #1A1A2E;
+    font-size: 20px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.brand-icon {
+    background-color: #7C3AED;
+    border: 2px solid #1A1A2E;
+    border-right-width: 4px;
+    border-bottom-width: 4px;
+    border-radius: 14px;
+    display: inline-block;
+    font-size: 20px;
+    height: 44px;
+    line-height: 40px;
+    text-align: center;
+    vertical-align: middle;
+    width: 44px;
+}
+
+.brand-name {
+    color: #1A1A2E;
+    display: inline-block;
+    font-size: 20px;
+    font-weight: 800;
+    padding-left: 10px;
+    vertical-align: middle;
+}
+
+.brand-tag {
+    color: #7C3AED;
+    display: block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+/* Body: the white card with an ink outline */
+
+.body {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    background-color: #FFF8F0;
+    border-bottom: 1px solid #FFF8F0;
+    border-top: 1px solid #FFF8F0;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+.inner-body {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 570px;
+    background-color: #ffffff;
+    border: 2px solid #1A1A2E;
+    border-right-width: 6px;
+    border-bottom-width: 6px;
+    border-radius: 24px;
+    margin: 0 auto;
+    padding: 0;
+    width: 570px;
+    overflow: hidden;
+}
+
+/* Colourful stripe across the top of the card */
+.stripe td {
+    font-size: 0;
+    height: 8px;
+    line-height: 0;
+}
+
+.inner-body a {
+    word-break: break-all;
+}
+
+/* Subcopy */
+
+.subcopy {
+    border-top: 2px dashed #F3E8DA;
+    margin-top: 22px;
+    padding-top: 18px;
+}
+
+.subcopy p {
+    color: #9CA3AF;
+    font-size: 12px;
+}
+
+/* Footer */
+
+.footer {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 570px;
+    margin: 0 auto;
+    padding: 0;
+    text-align: center;
+    width: 570px;
+}
+
+.footer p {
+    color: #9CA3AF;
+    font-size: 12px;
+    text-align: center;
+}
+
+.footer a {
+    color: #7C3AED;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+/* Tables */
+
+.table table {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 30px auto;
+    width: 100%;
+}
+
+.table th {
+    border-bottom: 1px solid #EDE9FE;
+    margin: 0;
+    padding-bottom: 8px;
+}
+
+.table td {
+    color: #4B5563;
+    font-size: 15px;
+    line-height: 18px;
+    margin: 0;
+    padding: 10px 0;
+}
+
+.content-cell {
+    max-width: 100vw;
+    padding: 30px 32px 28px;
+}
+
+/* Booking details "ticket" (App\Support\MailDetails) */
+
+.details {
+    background-color: #F5F3FF;
+    border: 2px dashed #C4B5FD;
+    border-radius: 18px;
+    margin: 4px 0 20px;
+    width: 100%;
+}
+
+.details td {
+    font-size: 14px;
+    padding: 9px 16px;
+    vertical-align: top;
+}
+
+.details .label {
+    color: #7C3AED;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    width: 34%;
+}
+
+.details .value {
+    color: #1A1A2E;
+    font-weight: 700;
+    text-align: right;
+}
+
+.details .value-mono {
+    color: #1A1A2E;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: right;
+    word-break: break-all;
+}
+
+.details .divider td {
+    border-top: 2px dashed #DDD6FE;
+    font-size: 0;
+    height: 0;
+    line-height: 0;
+    padding: 0;
+}
+
+.badge {
+    border: 2px solid #1A1A2E;
+    border-radius: 999px;
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+    padding: 4px 12px;
+    text-transform: uppercase;
+}
+
+.badge-success { background-color: #DCFCE7; color: #15803D; }
+.badge-info    { background-color: #E0F2FE; color: #0369A1; }
+.badge-warning { background-color: #FEF3C7; color: #B45309; }
+.badge-error   { background-color: #FFE4E6; color: #BE123C; }
+.badge-brand   { background-color: #EDE9FE; color: #6D28D9; }
+
+.note {
+    background-color: #FFFBEB;
+    border: 2px solid #FCD34D;
+    border-radius: 14px;
+    color: #92400E;
+    font-size: 13px;
+    margin: 0 0 16px;
+    padding: 12px 14px;
+}
+
+.gift {
+    background-color: #FEF3C7;
+    border: 2px solid #1A1A2E;
+    border-right-width: 4px;
+    border-bottom-width: 4px;
+    border-radius: 16px;
+    margin: 6px 0 18px;
+    padding: 14px 16px;
+}
+
+.gift-code {
+    background-color: #ffffff;
+    border: 2px dashed #1A1A2E;
+    border-radius: 10px;
+    color: #1A1A2E;
+    display: inline-block;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-top: 8px;
+    padding: 6px 12px;
+}
+
+/* Buttons: chunky cartoon style */
+
+.action {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 26px auto 26px;
+    padding: 0;
+    text-align: center;
+    width: 100%;
+    float: unset;
+}
+
+.button {
+    -webkit-text-size-adjust: none;
+    border-radius: 16px;
+    color: #fff;
+    display: inline-block;
+    font-size: 15px;
+    font-weight: 800;
+    overflow: hidden;
+    text-decoration: none;
+}
+
+.button-blue,
+.button-primary {
+    background-color: #7C3AED;
+    border: 2px solid #1A1A2E;
+    border-right-width: 4px;
+    border-bottom-width: 4px;
+    padding: 12px 26px;
+}
+
+.button-green,
+.button-success {
+    background-color: #22C55E;
+    border: 2px solid #1A1A2E;
+    border-right-width: 4px;
+    border-bottom-width: 4px;
+    padding: 12px 26px;
+}
+
+.button-red,
+.button-error {
+    background-color: #F43F5E;
+    border: 2px solid #1A1A2E;
+    border-right-width: 4px;
+    border-bottom-width: 4px;
+    padding: 12px 26px;
+}
+
+/* Panels */
+
+.panel {
+    border-left: #7C3AED solid 4px;
+    margin: 21px 0;
+}
+
+.panel-content {
+    background-color: #F5F3FF;
+    border-radius: 0 12px 12px 0;
+    color: #4B5563;
+    padding: 16px;
+}
+
+.panel-content p {
+    color: #4B5563;
+}
+
+.panel-item {
+    padding: 0;
+}
+
+.panel-item p:last-of-type {
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+/* Utilities */
+
+.break-all {
+    word-break: break-all;
+}

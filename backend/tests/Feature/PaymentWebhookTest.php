@@ -78,8 +78,13 @@ class PaymentWebhookTest extends TestCase
         $b = $this->book($this->slot($this->studio(['name' => 'Studio A'])));
         $mail = (new BookingConfirmed($b))->toMail(new \Illuminate\Notifications\AnonymousNotifiable);
 
-        $this->assertStringStartsWith('Booking Dikonfirmasi', $mail->subject);
-        $this->assertContains('**Studio:** Studio A', $mail->introLines);
+        $this->assertStringContainsString('Booking Dikonfirmasi', $mail->subject);
         $this->assertStringStartsWith('http://frontend.test/cek-booking?order_id=', $mail->actionUrl);
+
+        // Rendered with the studio's own theme: details "ticket" with the studio and order ID, styles inlined
+        $html = (string) $mail->render();
+        $this->assertStringContainsString('Studio A', $html);
+        $this->assertStringContainsString($b->order_id, $html);
+        $this->assertMatchesRegularExpression('/class="details"[^>]*style="[^"]*dashed/', $html);
     }
 }
