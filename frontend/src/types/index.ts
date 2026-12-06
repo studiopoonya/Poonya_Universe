@@ -16,6 +16,8 @@ export interface Studio {
   thumbnail_url?: string
   /** Every photo in order, cover first (the booking page slides through them) */
   photos?: string[]
+  /** More people than `capacity` that "extra person" add-ons allow (0 = fixed) — only on studio lists */
+  extra_people?: number
   color: string
   is_active: boolean
   sort_order: number
@@ -51,6 +53,8 @@ export interface Addon {
   max_qty: number
   /** Only offered for this kind of studio (null = every studio) */
   studio_type?: Studio['type'] | null
+  /** Each one bought lets one more person in */
+  adds_people?: boolean
   is_active?: boolean
   sort_order?: number
 }

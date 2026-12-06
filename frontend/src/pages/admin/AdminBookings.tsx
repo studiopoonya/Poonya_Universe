@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
-import { format, parseISO } from 'date-fns'
+import { format, parseISO, subMinutes } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, X, CheckCircle, XCircle, Download, Receipt, List, CalendarDays, LogIn } from 'lucide-react'
@@ -14,6 +14,9 @@ import Pagination from '@/components/admin/Pagination'
 import DatePicker from '@/components/ui/DatePicker'
 import Select from '@/components/ui/Select'
 import BookingCalendar from '@/components/admin/BookingCalendar'
+
+/** Same as Booking::CHECK_IN_EARLY_MINUTES on the server. */
+const CHECK_IN_EARLY_MINUTES = 30
 
 // ─── types ────────────────────────────────────────────────────────────────────
 
@@ -184,7 +187,16 @@ export default function AdminBookings() {
     },
     onError: (err: any) => toast.error(err.response?.data?.message ?? 'Gagal check-in.', { duration: 7000 }),
   })
-  const todayIso = format(new Date(), 'yyyy-MM-dd')
+  // Ticks so a waiting Check-in button opens by itself (the server checks the same window)
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+  const todayIso = format(now, 'yyyy-MM-dd')
+
+  /** When check-in opens for a booking: 30 min before its session, on that day only. */
+  const checkInOpensAt = (b: Booking) => subMinutes(parseISO(`${b.slot!.date}T${b.slot!.start_time}`), CHECK_IN_EARLY_MINUTES)
 
   const [params] = useSearchParams()
 
@@ -446,16 +458,30 @@ export default function AdminBookings() {
                       <Receipt className="w-3.5 h-3.5" strokeWidth={2.5} /> Invoice
                     </button>
                   )}
-                  {b.status === 'confirmed' && !b.checked_in_at && b.slot?.date === todayIso && (
-                    <button
-                      disabled={checkIn.isPending}
-                      onClick={() => { if (confirm(`Check-in ${b.customer_name} (${b.order_id})?\n\nBooking akan ditandai SUDAH DIPAKAI dan tidak bisa dipakai lagi.`)) checkIn.mutate(b) }}
-                      title="Customer sudah datang: tandai booking sudah dipakai"
-                      className="flex items-center gap-1 text-xs font-extrabold text-white border-2 border-ink bg-brand-500 px-2.5 py-1.5 rounded-xl shadow-cartoon-sm hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-cartoon active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100 disabled:opacity-50"
-                    >
-                      <LogIn className="w-3.5 h-3.5" strokeWidth={2.5} /> Check-in
-                    </button>
-                  )}
+                  {b.status === 'confirmed' && !b.checked_in_at && b.slot && b.slot.date >= todayIso && (() => {
+                    const opens = checkInOpensAt(b)
+                    const open  = b.slot.date === todayIso && now >= opens
+                    // Not yet: greyed out, saying when it opens, so a customer on the wrong day/hour can't be let in
+                    const when  = b.slot.date === todayIso ? format(opens, 'HH:mm') : format(opens, 'd MMM', { locale: idLocale })
+                    return open ? (
+                      <button
+                        disabled={checkIn.isPending}
+                        onClick={() => { if (confirm(`Check-in ${b.customer_name} (${b.order_id})?\n\nBooking akan ditandai SUDAH DIPAKAI dan tidak bisa dipakai lagi.`)) checkIn.mutate(b) }}
+                        title="Customer sudah datang: tandai booking sudah dipakai"
+                        className="flex items-center gap-1 text-xs font-extrabold text-white border-2 border-ink bg-brand-500 px-2.5 py-1.5 rounded-xl shadow-cartoon-sm hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-cartoon active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100 disabled:opacity-50"
+                      >
+                        <LogIn className="w-3.5 h-3.5" strokeWidth={2.5} /> Check-in
+                      </button>
+                    ) : (
+                      <button
+                        disabled
+                        title={`Check-in dibuka ${format(opens, 'd MMMM yyyy, HH:mm', { locale: idLocale })} (${CHECK_IN_EARLY_MINUTES} menit sebelum sesi). Kalau customer datang di luar jadwal, minta datang sesuai jadwal atau ubah jadwalnya.`}
+                        className="flex items-center gap-1 text-xs font-extrabold text-gray-400 border-2 border-gray-200 bg-gray-50 px-2.5 py-1.5 rounded-xl cursor-not-allowed"
+                      >
+                        <LogIn className="w-3.5 h-3.5" strokeWidth={2.5} /> Check-in {when}
+                      </button>
+                    )
+                  })()}
                   {(b.status === 'pending' || b.status === 'onsite') && (
                     <button
                       onClick={() => setActionTarget({ action: 'confirm', booking: b })}

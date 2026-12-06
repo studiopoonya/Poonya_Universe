@@ -222,8 +222,17 @@ class Booking extends Model
             $this->status !== 'confirmed' => 'Hanya booking yang sudah lunas yang bisa di-check-in.',
             ! $this->slot                 => 'Booking ini tidak punya jadwal.',
             $this->slot->date !== today()->toDateString() => 'Check-in hanya bisa di hari sesi (' . \Carbon\Carbon::parse($this->slot->date)->locale('id')->translatedFormat('d F Y') . ').',
+            now()->lt($this->checkInOpensAt()) => 'Check-in baru dibuka jam ' . $this->checkInOpensAt()->format('H:i') . ' (' . self::CHECK_IN_EARLY_MINUTES . ' menit sebelum sesi).',
             default                       => null,
         };
+    }
+
+    /** How early before the session a customer can be checked in (late arrivals: until the day ends). */
+    public const CHECK_IN_EARLY_MINUTES = 30;
+
+    public function checkInOpensAt(): \Carbon\Carbon
+    {
+        return $this->startsAt()->subMinutes(self::CHECK_IN_EARLY_MINUTES);
     }
 
     public const RESCHEDULE_MIN_HOURS = 24;

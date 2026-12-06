@@ -223,7 +223,7 @@ class BookingController extends Controller
 
         return response()->json([
             // studio_type: null = every studio, else only that kind (the form filters by the picked studio)
-            'addons'              => Addon::active()->get(['id', 'name', 'description', 'price', 'max_qty', 'studio_type']),
+            'addons'              => Addon::active()->get(['id', 'name', 'description', 'price', 'max_qty', 'studio_type', 'adds_people']),
             'cancellation_policy' => CancellationPolicy::summary(),
             'referral'            => $ref['enabled'] ? ['friend_percent' => $ref['friend_percent']] : null,
         ]);

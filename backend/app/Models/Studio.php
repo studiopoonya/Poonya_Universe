@@ -50,6 +50,14 @@ class Studio extends Model
         return $value ? self::absoluteUrl($value) : null;
     }
 
+    /** How many more people than `capacity` the active "extra person" add-ons allow (0 = none sold). */
+    public function getExtraPeopleAttribute(): int
+    {
+        return (int) Addon::active()->where('adds_people', true)
+            ->where(fn ($q) => $q->whereNull('studio_type')->orWhere('studio_type', $this->type))
+            ->sum('max_qty');
+    }
+
     public static function absoluteUrl(string $url): string
     {
         return str_starts_with($url, '/') ? url($url) : $url;

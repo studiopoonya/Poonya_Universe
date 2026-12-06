@@ -12,7 +12,7 @@ class StudioController extends Controller
 {
     public function index(): JsonResponse
     {
-        return response()->json(Studio::orderBy('sort_order')->get());
+        return response()->json(Studio::orderBy('sort_order')->get()->each->append('extra_people'));
     }
 
     public function store(Request $request): JsonResponse

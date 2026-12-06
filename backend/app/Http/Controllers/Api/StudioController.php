@@ -10,7 +10,7 @@ class StudioController extends Controller
 {
     public function index(): JsonResponse
     {
-        return response()->json(Studio::active()->get());
+        return response()->json(Studio::active()->get()->each->append('extra_people'));
     }
 
     public function show(Studio $studio): JsonResponse

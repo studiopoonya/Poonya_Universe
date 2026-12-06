@@ -9,7 +9,7 @@ import Select from '@/components/ui/Select'
 import { SCOPE_OPTIONS, scopeLabel, type StudioScope } from '@/lib/sessions'
 import type { Addon } from '@/types'
 
-const EMPTY = { name: '', description: '', price: '', max_qty: '1', scope: 'all' as StudioScope, is_active: true, sort_order: '0' }
+const EMPTY = { name: '', description: '', price: '', max_qty: '1', scope: 'all' as StudioScope, adds_people: false, is_active: true, sort_order: '0' }
 type Form = typeof EMPTY
 
 const inputCls = 'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-300 bg-white shadow-cartoon-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30'
@@ -22,7 +22,7 @@ function AddonModal({ addon, onClose }: { addon: Addon | null; onClose: () => vo
   const qc = useQueryClient()
   const [form, setForm] = useState<Form>(addon ? {
     name: addon.name, description: addon.description ?? '', price: String(addon.price),
-    max_qty: String(addon.max_qty), scope: addon.studio_type ?? 'all', is_active: addon.is_active ?? true, sort_order: String(addon.sort_order ?? 0),
+    max_qty: String(addon.max_qty), scope: addon.studio_type ?? 'all', adds_people: addon.adds_people ?? false, is_active: addon.is_active ?? true, sort_order: String(addon.sort_order ?? 0),
   } : EMPTY)
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -35,6 +35,8 @@ function AddonModal({ addon, onClose }: { addon: Addon | null; onClose: () => vo
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'addons'] })
       qc.invalidateQueries({ queryKey: ['booking-extras'] })
+      qc.invalidateQueries({ queryKey: ['studios'] }) // cards show "2–6 orang"
+      qc.invalidateQueries({ queryKey: ['admin', 'studios'] })
       toast.success(addon ? 'Add-on diperbarui!' : 'Add-on ditambahkan!')
       onClose()
     },
@@ -82,6 +84,16 @@ function AddonModal({ addon, onClose }: { addon: Addon | null; onClose: () => vo
           <p className="text-xs font-semibold text-gray-400 mt-1.5">Misalnya "Cetak tambahan" hanya untuk photobox, "Kostum" hanya untuk self studio.</p>
         </div>
 
+        <label className="flex items-start gap-3 rounded-2xl border-2 border-ink/15 bg-surface-subtle px-4 py-3 cursor-pointer">
+          <input type="checkbox" checked={form.adds_people} onChange={(e) => set('adds_people', e.target.checked)} className="w-4 h-4 mt-0.5 accent-brand-500" />
+          <span>
+            <span className="block text-sm font-extrabold text-ink">Add-on ini menambah orang</span>
+            <span className="block text-xs font-semibold text-gray-400 mt-0.5">
+              Untuk "Tambah Orang". Kapasitas studio = orang yang sudah termasuk harga, jadi kartu studio tampil "2–6 orang" (kapasitas 2 + maks. jumlah 4).
+            </span>
+          </span>
+        </label>
+
         <div className="grid grid-cols-2 gap-3 items-end">
           <div>
             <label className={labelCls}>Urutan</label>
@@ -112,7 +124,7 @@ export default function AdminAddons() {
 
   const remove = useMutation({
     mutationFn: (a: Addon) => api.delete(`/admin/addons/${a.id}`),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin', 'addons'] }); toast.success('Add-on dihapus.') },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin', 'addons'] }); qc.invalidateQueries({ queryKey: ['booking-extras'] }); qc.invalidateQueries({ queryKey: ['studios'] }); qc.invalidateQueries({ queryKey: ['admin', 'studios'] }); toast.success('Add-on dihapus.') },
     onError: (err: any) => toast.error(err.response?.data?.message ?? 'Gagal menghapus.'),
   })
 
@@ -150,7 +162,7 @@ export default function AdminAddons() {
                 </span>
               </div>
               {a.description && <p className="text-xs font-semibold text-gray-400">{a.description}</p>}
-              <p className="text-[11px] font-extrabold text-gray-500 mt-1.5">{scopeLabel(a.studio_type) ? `Hanya ${scopeLabel(a.studio_type)}` : 'Semua studio'}</p>
+              <p className="text-[11px] font-extrabold text-gray-500 mt-1.5">{scopeLabel(a.studio_type) ? `Hanya ${scopeLabel(a.studio_type)}` : 'Semua studio'}{a.adds_people ? ' · 👥 menambah orang' : ''}</p>
               <div className="flex gap-2 mt-4">
                 <button onClick={() => setEditing(a)} className="flex items-center gap-1 text-xs font-extrabold px-3 py-1.5 rounded-xl border-2 border-ink bg-white shadow-cartoon-sm">
                   <Pencil className="w-3.5 h-3.5" /> Edit

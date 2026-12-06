@@ -10,6 +10,7 @@ class CheckInTest extends TestCase
 {
     private function paidToday(): Booking
     {
+        $this->travelTo(today()->setTime(23, 10)); // check-in opens 30 min before the 23:30 session
         $b = $this->book($this->slot($this->studio(), today(), '23:30'));
         $this->notifyMidtrans($b->order_id, 'settlement');
 
@@ -51,6 +52,31 @@ class CheckInTest extends TestCase
         $this->asUser($admin)->patchJson("/api/admin/bookings/{$unpaid->id}/check-in")->assertStatus(422);
         $this->asUser($admin)->patchJson("/api/admin/bookings/{$later->id}/check-in")->assertStatus(422)
             ->assertJsonFragment(['message' => $later->fresh()->checkInBlockedReason()]);
+    }
+
+    public function test_check_in_opens_30_minutes_before_the_session(): void
+    {
+        $admin = $this->admin();
+        $this->travelTo(today()->setTime(9, 0));
+        $b = $this->book($this->slot($this->studio(), today(), '14:00'));
+        $this->notifyMidtrans($b->order_id, 'settlement');
+
+        // Same day but far too early: refused, telling when it opens
+        $this->asUser($admin)->patchJson("/api/admin/bookings/{$b->id}/check-in")
+            ->assertStatus(422)->assertJsonFragment(['message' => 'Check-in baru dibuka jam 13:30 (30 menit sebelum sesi).']);
+
+        $this->travelTo(today()->setTime(13, 30));
+        $this->asUser($admin)->patchJson("/api/admin/bookings/{$b->id}/check-in")->assertOk();
+    }
+
+    public function test_late_arrival_on_the_day_can_still_check_in(): void
+    {
+        $this->travelTo(today()->setTime(9, 0));
+        $b = $this->book($this->slot($this->studio(), today(), '10:00'));
+        $this->notifyMidtrans($b->order_id, 'settlement');
+
+        $this->travelTo(today()->setTime(10, 45));
+        $this->asUser($this->admin())->patchJson("/api/admin/bookings/{$b->id}/check-in")->assertOk();
     }
 
     public function test_calendar_lists_the_months_active_bookings(): void

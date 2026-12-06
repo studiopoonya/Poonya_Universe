@@ -4,7 +4,7 @@ import { useStudios } from '@/hooks/useStudios'
 import PrimaryButton from '@/components/ui/PrimaryButton'
 import StepActions from '@/components/ui/StepActions'
 import SkeletonCard from '@/components/ui/SkeletonCard'
-import { formatIDR } from '@/lib/utils'
+import { formatIDR, peopleLabel } from '@/lib/utils'
 import type { Studio } from '@/types'
 
 interface Props {
@@ -101,7 +101,9 @@ export default function StudioStep({ onNext, initialValue }: Props) {
   const g = useGeometry()
   const [active, setActive] = useState(0)
   const ready = useRef(false)
-  const touchX = useRef<number | null>(null)
+  const dragX = useRef<number | null>(null)  // where a mouse/finger drag started
+  const dragged = useRef(false)                // that drag moved: don't treat it as a click
+  const wheelAt = useRef(0)                    // last trackpad swipe (one card per swipe)
 
   // Start on the studio picked earlier, otherwise the middle one so both sides show
   useEffect(() => {
@@ -112,6 +114,13 @@ export default function StudioStep({ onNext, initialValue }: Props) {
   }, [studios, initialValue])
 
   const go = (i: number) => setActive(Math.max(0, Math.min(studios.length - 1, i)))
+
+  const endDrag = (e: React.PointerEvent) => {
+    if (dragX.current === null) return
+    const dx = e.clientX - dragX.current
+    if (Math.abs(dx) > 40) go(active + (dx < 0 ? 1 : -1))
+    dragX.current = null
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -159,14 +168,31 @@ export default function StudioStep({ onNext, initialValue }: Props) {
         <>
           {/* 3D stage — bleeds to the card edges so side cards have room */}
           <div
-            className="relative -mx-5 md:-mx-10 overflow-hidden select-none touch-pan-y"
+            className={`relative -mx-5 md:-mx-10 overflow-hidden select-none touch-pan-y ${studios.length > 1 ? 'cursor-grab active:cursor-grabbing' : ''}`}
             style={{ height: g.stage + 24 }}
-            onTouchStart={(e) => { touchX.current = e.touches[0].clientX }}
-            onTouchEnd={(e) => {
-              if (touchX.current === null) return
-              const dx = e.changedTouches[0].clientX - touchX.current
-              if (Math.abs(dx) > 40) go(active + (dx < 0 ? 1 : -1))
-              touchX.current = null
+            // Drag with a mouse or a finger (pointer events cover both)
+            onPointerDown={(e) => {
+              if (e.button !== 0) return
+              dragX.current = e.clientX
+              dragged.current = false
+            }}
+            onPointerMove={(e) => {
+              if (dragX.current !== null && Math.abs(e.clientX - dragX.current) > 8) dragged.current = true
+            }}
+            onPointerUp={endDrag}
+            onPointerLeave={endDrag}
+            onPointerCancel={() => { dragX.current = null }}
+            // A drag ends with a click on whatever card is under the cursor: swallow it
+            onClickCapture={(e) => {
+              if (dragged.current) { e.stopPropagation(); e.preventDefault(); dragged.current = false }
+            }}
+            // Two-finger sideways swipe on a trackpad
+            onWheel={(e) => {
+              if (Math.abs(e.deltaX) < 30 || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return
+              const now = Date.now()
+              if (now - wheelAt.current < 450) return
+              wheelAt.current = now
+              go(active + (e.deltaX > 0 ? 1 : -1))
             }}
           >
             {/* soft glow under the active card */}
@@ -189,7 +215,7 @@ export default function StudioStep({ onNext, initialValue }: Props) {
                     {/* sheen */}
                     <div className="absolute inset-0" style={{ background: 'radial-gradient(120% 80% at 30% 20%, rgba(255,255,255,.22), transparent 60%)' }} />
                     <span className="absolute top-3 left-3 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-white border-2 border-ink">
-                      👥 Max {studio.capacity}
+                      👥 {peopleLabel(studio)}
                     </span>
                     <span className={`absolute top-3 right-3 text-[11px] font-extrabold px-2.5 py-1 rounded-full border-2 border-ink ${studio.type === 'photobox' ? 'bg-amber-300 text-ink' : 'bg-brand-500 text-white'}`}>
                       {studio.type === 'photobox' ? '🎞️ Photobox' : '📸 Self Studio'}

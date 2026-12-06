@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Pencil, Trash2, ImagePlus, X, Users, BadgeCheck, ChevronLeft, ChevronRight, Images } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '@/lib/axios'
-import { formatIDR } from '@/lib/utils'
+import { formatIDR, peopleLabel } from '@/lib/utils'
 import type { Studio } from '@/types'
 
 // ─── api ──────────────────────────────────────────────────────────────────────
@@ -293,6 +293,7 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
             <div className={photobox ? '' : 'col-span-2'}>
               <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">Kapasitas (orang)</label>
               <input required type="number" min={1} value={form.capacity} onChange={e => set('capacity', e.target.value)} placeholder="4" className={inputCls} />
+              <p className="text-[11px] font-semibold text-gray-400 mt-1">Orang yang sudah termasuk harga. Tambahan orang diatur lewat Add-on "menambah orang".</p>
             </div>
             {photobox && (
               <div>
@@ -446,7 +447,7 @@ function StudioCard({
           </div>
           <div className="flex items-center gap-1.5 text-gray-500 bg-surface-subtle border-2 border-ink rounded-xl px-3 py-1.5 shadow-cartoon-sm">
             <Users className="w-3.5 h-3.5" strokeWidth={2.5} />
-            <span className="text-xs font-extrabold">Max {studio.capacity}</span>
+            <span className="text-xs font-extrabold">{peopleLabel(studio)}</span>
           </div>
         </div>
       </div>

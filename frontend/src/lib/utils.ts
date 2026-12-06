@@ -27,3 +27,8 @@ export async function downloadFile(url: string, params: Record<string, string | 
   a.remove()
   URL.revokeObjectURL(href)
 }
+
+/** "2–6 orang" when extra people can be added, else "Max 2". */
+export function peopleLabel(s: { capacity: number; extra_people?: number }): string {
+  return s.extra_people ? `${s.capacity}–${s.capacity + s.extra_people} orang` : `Max ${s.capacity}`
+}

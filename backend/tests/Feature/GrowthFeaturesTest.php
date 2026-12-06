@@ -38,6 +38,25 @@ class GrowthFeaturesTest extends TestCase
         $this->assertSame('Cetak 4R', $b->addons()->first()->name);
     }
 
+    public function test_extra_person_addon_example_from_the_studio(): void
+    {
+        // Self Studio 59k includes 2 people; +20k per person; +12k per extra print
+        $studio = $this->studio(['price' => 59000, 'capacity' => 2]);
+        $person = $this->addon(['name' => 'Tambah Orang', 'price' => 20000, 'max_qty' => 4, 'adds_people' => true, 'studio_type' => 'studio']);
+        $print  = $this->addon(['name' => 'Tambah Print', 'price' => 12000, 'max_qty' => 10, 'studio_type' => 'studio']);
+        $this->addon(['name' => 'Orang photobox', 'max_qty' => 3, 'adds_people' => true, 'studio_type' => 'photobox']);
+        $this->addon(['name' => 'Orang nonaktif', 'max_qty' => 3, 'adds_people' => true, 'is_active' => false]);
+        $slot = $this->slot($studio);
+
+        // 4 people = 99k; with 2 more prints = 123k
+        $this->getJson("/api/quote?studio_id={$studio->id}&slot_id={$slot->id}&addons[{$person->id}]=2")->assertJson(['total' => 99000]);
+        $this->getJson("/api/quote?studio_id={$studio->id}&slot_id={$slot->id}&addons[{$person->id}]=2&addons[{$print->id}]=2")->assertJson(['total' => 123000]);
+
+        // Cards can say "2–6 orang": only active extra-person add-ons for this kind of studio count
+        $this->getJson('/api/studios')->assertJsonPath('0.capacity', 2)->assertJsonPath('0.extra_people', 4);
+        $this->getJson('/api/booking-extras')->assertJsonFragment(['name' => 'Tambah Orang', 'adds_people' => true]);
+    }
+
     public function test_inactive_or_too_many_addons_are_refused(): void
     {
         $slot  = $this->slot($this->studio());
