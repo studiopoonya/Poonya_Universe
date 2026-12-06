@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Auth is Bearer-token only (no cookie sessions), so Sanctum's stateful/CSRF
         // mode is deliberately off — it rejected same-domain POSTs with 419.
 
+        // This is an API only (the site is a separate app): never redirect guests to a "login" page
+        $middleware->redirectGuestsTo(fn () => null);
+
         $middleware->alias([
             'admin'      => \App\Http\Middleware\EnsureIsAdmin::class,
             'admin.only' => \App\Http\Middleware\EnsureIsAdminOnly::class,
@@ -28,4 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // Real errors → activity log + an email to the admin (throttled); the normal log file still gets them
         $exceptions->report(fn (\Throwable $e) => \App\Services\ErrorMonitor::report($e));
+
+        // Always answer in JSON (e.g. 401 instead of a 500 when a link to the API is opened in a browser)
+        $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*') || $request->expectsJson());
     })->create();

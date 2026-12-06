@@ -77,4 +77,11 @@ class AdminAccessTest extends TestCase
     {
         $this->assertSame(60 * 24 * 7, config('sanctum.expiration'));
     }
+
+    public function test_api_link_opened_in_a_browser_without_login_is_a_401_not_a_500(): void
+    {
+        // A browser sends no "Accept: application/json"; this used to crash on the missing "login" route
+        $this->get('/api/admin/bookings', ['Accept' => 'text/html'])->assertUnauthorized()->assertJson(['message' => 'Unauthenticated.']);
+        $this->get('/api/auth/me', ['Accept' => 'text/html'])->assertUnauthorized();
+    }
 }
