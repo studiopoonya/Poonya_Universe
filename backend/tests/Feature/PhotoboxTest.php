@@ -199,4 +199,24 @@ class PhotoboxTest extends TestCase
 
         $this->getJson('/api/booking-extras')->assertJsonPath('addons.0.studio_type', 'photobox');
     }
+
+    public function test_admin_studio_form_saves_an_edit(): void
+    {
+        // What the edit form sends: every field, as multipart with _method=PUT
+        $studio = $this->studio(['name' => 'Studio A', 'description' => 'Lama']);
+
+        $this->asUser($this->admin())->post("/api/admin/studios/{$studio->id}", [
+            '_method' => 'PUT', 'type' => 'photobox', 'session_quota' => '6', 'weekend_session_quota' => '',
+            'name' => 'Photobox Ceria', 'description' => 'Baru', 'price' => '25000', 'weekend_price' => '',
+            'capacity' => '4', 'color' => '#F59E0B', 'is_active' => '1', 'features' => '',
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $fresh = $studio->fresh();
+        $this->assertSame('Photobox Ceria', $fresh->name);
+        $this->assertSame(25000, $fresh->price);
+        $this->assertTrue($fresh->isPhotobox());
+
+        // And still refused when a required field is blanked
+        $this->asUser($this->admin())->putJson("/api/admin/studios/{$studio->id}", ['name' => ''])->assertStatus(422);
+    }
 }

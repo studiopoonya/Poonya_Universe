@@ -74,6 +74,8 @@ Route::middleware(['auth:sanctum', 'admin'])
         Route::middleware('permission:bookings')->group(function () {
             Route::get('bookings',                    [Admin\BookingController::class, 'index']);
             Route::get('bookings/export',             [Admin\BookingController::class, 'export']);
+            Route::get('bookings/calendar',           [Admin\BookingController::class, 'calendar']);
+            Route::patch('bookings/{booking}/check-in', [Admin\BookingController::class, 'checkIn']);
             Route::get('bookings/{booking}',          [Admin\BookingController::class, 'show']);
             Route::patch('bookings/{booking}/cancel', [Admin\BookingController::class, 'cancel']);
             Route::patch('bookings/{booking}/confirm',[Admin\BookingController::class, 'confirm']);

@@ -52,6 +52,7 @@ class CancellationPolicy
         $no   = fn (string $reason) => ['allowed' => false, 'reason' => $reason, 'paid' => $paid, 'refund_percent' => 0, 'refund_amount' => 0];
 
         if (! in_array($booking->status, ['confirmed', 'onsite', 'pending'], true)) return $no('Booking ini sudah tidak aktif.');
+        if ($booking->checked_in_at) return $no('Booking ini sudah dipakai (check-in di studio), jadi tidak bisa dibatalkan.');
         if (! $byAdmin) {
             if (! $s['customer_cancel'])        return $no('Pembatalan online tidak tersedia. Hubungi admin studio.');
             if ($booking->status === 'pending') return $no('Booking ini belum dibayar. Biarkan saja, nanti batal otomatis.');

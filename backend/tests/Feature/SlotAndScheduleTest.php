@@ -93,7 +93,9 @@ class SlotAndScheduleTest extends TestCase
         $this->getJson("/api/slots/available?studio_id={$studio->id}&date={$day}")->assertExactJson([]);
 
         $this->asUser($admin)->deleteJson("/api/admin/schedule/closed-dates/{$id}")->assertOk();
-        $this->assertCount(24, $this->getJson("/api/slots/available?studio_id={$studio->id}&date={$day}")->json());
+        // Mon–Thu 09–21 = 24 half-hour slots; Friday is open until 22:00 (26)
+        $expected = \Carbon\Carbon::parse($day)->isFriday() ? 26 : 24;
+        $this->assertCount($expected, $this->getJson("/api/slots/available?studio_id={$studio->id}&date={$day}")->json());
     }
 
     public function test_holiday_warns_about_active_bookings(): void

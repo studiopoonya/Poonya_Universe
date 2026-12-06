@@ -18,7 +18,7 @@ class Booking extends Model
     protected $fillable = [
         'user_id', 'studio_id', 'slot_id', 'sessions', 'promo_code_id', 'discount_amount', 'addons_amount', 'reschedule_count', 'order_id', 'status',
         'customer_name', 'customer_email', 'customer_phone',
-        'notes', 'expires_at', 'confirmed_at', 'reminded_at', 'cancelled_at', 'cancelled_by',
+        'notes', 'expires_at', 'confirmed_at', 'checked_in_at', 'checked_in_by', 'reminded_at', 'cancelled_at', 'cancelled_by',
     ];
 
     /** Max consecutive 30-minute sessions in one booking (4 = 2 hours). */
@@ -37,6 +37,7 @@ class Booking extends Model
             'addons_amount'   => 'integer',
             'expires_at'      => 'datetime',
             'confirmed_at'    => 'datetime',
+            'checked_in_at'   => 'datetime',
             'reminded_at'     => 'datetime',
             'cancelled_at'    => 'datetime',
         ];
@@ -212,6 +213,19 @@ class Booking extends Model
         return $set ?: User::where('role', 'admin')->pluck('email')->all();
     }
 
+    /** Why this booking can't be checked in right now, or null when it can. */
+    public function checkInBlockedReason(): ?string
+    {
+        return match (true) {
+            $this->checked_in_at !== null => 'Booking ini SUDAH DIPAKAI: check-in ' . $this->checked_in_at->format('d/m/Y H:i') . ($this->checked_in_by ? " oleh {$this->checked_in_by}" : '') . '.',
+            $this->status === 'onsite'    => 'Customer belum bayar. Klik "Sudah Bayar" dulu, lalu check-in.',
+            $this->status !== 'confirmed' => 'Hanya booking yang sudah lunas yang bisa di-check-in.',
+            ! $this->slot                 => 'Booking ini tidak punya jadwal.',
+            $this->slot->date !== today()->toDateString() => 'Check-in hanya bisa di hari sesi (' . \Carbon\Carbon::parse($this->slot->date)->locale('id')->translatedFormat('d F Y') . ').',
+            default                       => null,
+        };
+    }
+
     public const RESCHEDULE_MIN_HOURS = 24;
     public const RESCHEDULE_MAX       = 1;
 
@@ -222,6 +236,7 @@ class Booking extends Model
 
         return match (true) {
             $this->status !== 'confirmed'                  => 'Hanya booking yang sudah dikonfirmasi yang bisa diubah jadwalnya.',
+            $this->checked_in_at !== null                  => 'Booking ini sudah dipakai (check-in di studio).',
             $this->reschedule_count >= self::RESCHEDULE_MAX => 'Jadwal booking ini sudah pernah diubah.',
             now()->addHours(self::RESCHEDULE_MIN_HOURS)->gte($start) => 'Ubah jadwal hanya bisa paling lambat 24 jam sebelum sesi.',
             default                                        => null,

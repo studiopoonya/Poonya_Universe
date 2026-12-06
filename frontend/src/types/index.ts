@@ -14,6 +14,8 @@ export interface Studio {
   capacity: number
   features: string[]
   thumbnail_url?: string
+  /** Every photo in order, cover first (the booking page slides through them) */
+  photos?: string[]
   color: string
   is_active: boolean
   sort_order: number
@@ -98,6 +100,9 @@ export interface Booking {
   notes?: string
   expires_at: string
   confirmed_at?: string
+  /** Set once the customer checked in at the studio: the booking is used */
+  checked_in_at?: string | null
+  checked_in_by?: string | null
   studio: Studio
   slot: { date: string; start_time: string; end_time: string }
   /** End of the last session (HH:MM) */

@@ -38,7 +38,7 @@ class BookingController extends Controller
         return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel shows names correctly
-            fputcsv($out, ['Order ID', 'Tanggal Sesi', 'Jam', 'Sesi', 'Studio', 'Nama', 'Email', 'No. HP', 'Status Booking',
+            fputcsv($out, ['Order ID', 'Tanggal Sesi', 'Jam', 'Sesi', 'Studio', 'Nama', 'Email', 'No. HP', 'Status Booking', 'Check-in',
                 'Kode Promo', 'Diskon', 'Add-on', 'Total Add-on', 'Total Bayar', 'Status Bayar', 'Refund', 'Metode', 'Dibuat'], ';');
 
             $query->chunk(500, function ($bookings) use ($out) {
@@ -54,6 +54,7 @@ class BookingController extends Controller
                         // ="..." keeps Excel from dropping the leading 0 / using scientific notation
                         '="' . $b->customer_phone . '"',
                         $b->status,
+                        $b->checked_in_at?->format('Y-m-d H:i'),
                         $b->promoCode?->code,
                         $b->discount_amount,
                         Csv::text($b->addons->map(fn ($a) => $a->qty > 1 ? "{$a->name} x{$a->qty}" : $a->name)->implode(', ')),
@@ -96,7 +97,8 @@ class BookingController extends Controller
                   ->orWhere('order_id',      'like', "%{$request->search}%");
             }))
             ->when($request->status === 'refund', fn ($q) => $q->whereHas('payment', fn ($p) => $p->where('status', 'refund_pending')))
-            ->when($request->status && $request->status !== 'refund', fn ($q) => $q->where('status', $request->status))
+            ->when($request->status === 'used', fn ($q) => $q->whereNotNull('checked_in_at'))
+            ->when($request->status && ! in_array($request->status, ['refund', 'used'], true), fn ($q) => $q->where('status', $request->status))
             ->when($request->date,   fn ($q) => $q->whereHas('slot', fn ($s) => $s->where('date', $request->date)));
     }
 
@@ -176,6 +178,55 @@ class BookingController extends Controller
         }
 
         return response()->json(['message' => 'Booking dikonfirmasi.']);
+    }
+
+    /**
+     * The customer arrived: mark the booking as used, so the same booking (email / Order ID)
+     * can't be used for a second session, cancelled for a refund or moved afterwards.
+     */
+    public function checkIn(Request $request, Booking $booking): JsonResponse
+    {
+        $booking = DB::transaction(function () use ($request, $booking) {
+            $booking = Booking::with(['slot', 'studio'])->lockForUpdate()->findOrFail($booking->id);
+            abort_if($reason = $booking->checkInBlockedReason(), 422, (string) $reason);
+
+            $booking->update(['checked_in_at' => now(), 'checked_in_by' => $request->user()?->name]);
+
+            return $booking;
+        });
+        Activity::log('booking.checked_in', "{$booking->customer_name} check-in ({$booking->order_id}) — {$booking->studio?->name} {$booking->timeRange()}", $booking);
+
+        return response()->json(['message' => "Check-in {$booking->customer_name} berhasil. Selamat berfoto! 📸", 'checked_in_at' => $booking->checked_in_at]);
+    }
+
+    /**
+     * Bookings of one month for the calendar view (active and used ones; no cancelled / expired).
+     */
+    public function calendar(Request $request): JsonResponse
+    {
+        $data = $request->validate(['month' => ['required', 'date_format:Y-m']]);
+        Booking::expireStale();
+
+        $bookings = Booking::with(['studio:id,name,color,type', 'slot:id,date,start_time,end_time'])
+            ->whereIn('status', ['pending', 'onsite', 'confirmed'])
+            ->whereHas('slot', fn ($q) => $q->where('date', 'like', "{$data['month']}-%"))
+            ->get()
+            ->map(fn (Booking $b) => [
+                'id'            => $b->id,
+                'order_id'      => $b->order_id,
+                'date'          => $b->slot->date,
+                'start_time'    => substr($b->slot->start_time, 0, 5),
+                'end_time'      => $b->end_time,
+                'sessions'      => $b->sessions,
+                'customer_name' => $b->customer_name,
+                'status'        => $b->status,
+                'checked_in'    => $b->checked_in_at !== null,
+                'studio'        => $b->studio?->only(['id', 'name', 'color', 'type']),
+            ])
+            ->sortBy(fn ($b) => $b['date'] . $b['start_time'])
+            ->values();
+
+        return response()->json($bookings);
     }
 
     /** PDF receipt for a paid booking (e.g. a customer asks for one at the desk). */

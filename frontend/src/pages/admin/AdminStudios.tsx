@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, Pencil, Trash2, ImagePlus, X, Users, BadgeCheck } from 'lucide-react'
+import { Plus, Pencil, Trash2, ImagePlus, X, Users, BadgeCheck, ChevronLeft, ChevronRight, Images } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '@/lib/axios'
 import { formatIDR } from '@/lib/utils'
@@ -48,7 +48,14 @@ function fromStudio(s: Studio): FormState {
   }
 }
 
-function buildFormData(form: FormState, thumbFile: File | null): FormData {
+/** Max photos per studio — keep in sync with Studio::MAX_PHOTOS. */
+const MAX_PHOTOS = 8
+const MAX_MB = 5
+
+/** A photo in the form: one the studio already has (url) or a new upload (file + local preview). */
+interface PhotoItem { key: string; preview: string; url?: string; file?: File }
+
+function buildFormData(form: FormState, photos: PhotoItem[]): FormData {
   const fd = new FormData()
   fd.append('type',        form.type)
   if (form.type === 'photobox') {
@@ -66,7 +73,13 @@ function buildFormData(form: FormState, thumbFile: File | null): FormData {
   // An empty array isn't sent by FormData at all, so send an explicit empty value to clear the list
   if (features.length) features.forEach(f => fd.append('features[]', f))
   else fd.append('features', '')
-  if (thumbFile) fd.append('thumbnail', thumbFile)
+  // Final order: kept photos by URL, uploads as new:N (N = position in photos[]); empty = remove all
+  let n = 0
+  if (!photos.length) fd.append('photo_order', '')
+  photos.forEach((p) => {
+    if (p.file) { fd.append('photos[]', p.file); fd.append('photo_order[]', `new:${n++}`) }
+    else if (p.url) fd.append('photo_order[]', p.url)
+  })
   return fd
 }
 
@@ -99,23 +112,35 @@ function StudioImage({ studio, className = '' }: { studio: Studio; className?: s
 function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () => void }) {
   const qc = useQueryClient()
   const [form, setForm]       = useState<FormState>(studio ? fromStudio(studio) : EMPTY_FORM)
-  const [thumbFile, setThumb] = useState<File | null>(null)
-  const [preview, setPreview] = useState<string | null>(studio?.thumbnail_url ?? null)
+  const [photos, setPhotos]   = useState<PhotoItem[]>(() =>
+    (studio?.photos?.length ? studio.photos : studio?.thumbnail_url ? [studio.thumbnail_url] : []).map((url) => ({ key: url, url, preview: url })))
   const fileRef               = useRef<HTMLInputElement>(null)
 
   const set = (k: keyof FormState, v: string | boolean) => setForm(f => ({ ...f, [k]: v }))
   const photobox = form.type === 'photobox'
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setThumb(file)
-    setPreview(URL.createObjectURL(file))
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = '' // picking the same file again still triggers a change
+    const tooBig = files.filter((f) => f.size > MAX_MB * 1024 * 1024)
+    if (tooBig.length) toast.error(`${tooBig.length} foto lebih dari ${MAX_MB}MB dan dilewati.`)
+    const ok = files.filter((f) => f.size <= MAX_MB * 1024 * 1024)
+    const room = MAX_PHOTOS - photos.length
+    if (ok.length > room) toast.error(`Maksimal ${MAX_PHOTOS} foto per studio.`)
+    const added = ok.slice(0, Math.max(0, room)).map((file) => ({ key: `${file.name}-${file.size}-${Math.random()}`, file, preview: URL.createObjectURL(file) }))
+    setPhotos((p) => [...p, ...added])
   }
+  const removePhoto = (key: string) => setPhotos((p) => p.filter((x) => x.key !== key))
+  const movePhoto = (i: number, dir: -1 | 1) => setPhotos((p) => {
+    const j = i + dir
+    if (j < 0 || j >= p.length) return p
+    const next = [...p]; [next[i], next[j]] = [next[j], next[i]]
+    return next
+  })
 
   const mutation = useMutation({
     mutationFn: () => {
-      const fd = buildFormData(form, thumbFile)
+      const fd = buildFormData(form, photos)
       if (studio) {
         fd.append('_method', 'PUT')
         return api.post(`/admin/studios/${studio.id}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
@@ -182,30 +207,64 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
             )}
           </div>
 
-          {/* Image upload */}
+          {/* Photos: several, the first is the cover; the booking page slides through them */}
           <div>
-            <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-2">Foto</label>
-            <div
-              onClick={() => fileRef.current?.click()}
-              className="relative w-full h-44 rounded-2xl border-2 border-dashed border-ink cursor-pointer overflow-hidden group hover:border-brand-500 transition-colors"
-              style={!preview ? { background: form.color + '15' } : undefined}
-            >
-              {preview ? (
-                <>
-                  <img src={preview} alt="preview" className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-ink/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <p className="text-white font-extrabold text-sm">Ganti Foto</p>
-                  </div>
-                </>
-              ) : (
-                <div className="flex flex-col items-center justify-center h-full gap-2 text-gray-400 group-hover:text-brand-500 transition-colors">
-                  <ImagePlus className="w-8 h-8" strokeWidth={1.5} />
-                  <p className="text-xs font-bold">Klik untuk upload foto studio</p>
-                  <p className="text-[10px]">JPG, PNG, WebP · max 5MB</p>
-                </div>
-              )}
+            <div className="flex items-baseline justify-between mb-2">
+              <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider">Foto</label>
+              <span className="text-[11px] font-bold text-gray-400">{photos.length}/{MAX_PHOTOS}</span>
             </div>
-            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleFileChange} />
+            {photos.length === 0 ? (
+              <button
+                type="button" onClick={() => fileRef.current?.click()}
+                className="w-full h-44 rounded-2xl border-2 border-dashed border-ink flex flex-col items-center justify-center gap-2 text-gray-400 hover:text-brand-500 hover:border-brand-500 transition-colors"
+                style={{ background: form.color + '15' }}
+              >
+                <ImagePlus className="w-8 h-8" strokeWidth={1.5} />
+                <span className="text-xs font-bold">Klik untuk upload foto studio (bisa pilih beberapa)</span>
+                <span className="text-[10px]">JPG, PNG, WebP · max {MAX_MB}MB per foto · maks {MAX_PHOTOS} foto</span>
+              </button>
+            ) : (
+              <>
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {photos.map((p, i) => (
+                    <div key={p.key} className="relative aspect-square rounded-xl border-2 border-ink overflow-hidden group bg-surface-subtle">
+                      <img src={p.preview} alt={`Foto ${i + 1}`} className="w-full h-full object-cover" />
+                      {i === 0 && (
+                        <span className="absolute top-1 left-1 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-amber-300 border border-ink text-ink">Cover</span>
+                      )}
+                      <button
+                        type="button" onClick={() => removePhoto(p.key)} aria-label={`Hapus foto ${i + 1}`}
+                        className="absolute top-1 right-1 w-6 h-6 rounded-lg bg-white border-2 border-ink flex items-center justify-center text-gray-500 hover:text-rose-500"
+                      >
+                        <X className="w-3.5 h-3.5" strokeWidth={3} />
+                      </button>
+                      {/* reorder: the first photo is the cover */}
+                      <div className="absolute bottom-1 inset-x-1 flex justify-between">
+                        <button type="button" disabled={i === 0} onClick={() => movePhoto(i, -1)} aria-label="Geser ke kiri"
+                          className="w-6 h-6 rounded-lg bg-white/90 border-2 border-ink flex items-center justify-center disabled:invisible">
+                          <ChevronLeft className="w-3.5 h-3.5" strokeWidth={3} />
+                        </button>
+                        <button type="button" disabled={i === photos.length - 1} onClick={() => movePhoto(i, 1)} aria-label="Geser ke kanan"
+                          className="w-6 h-6 rounded-lg bg-white/90 border-2 border-ink flex items-center justify-center disabled:invisible">
+                          <ChevronRight className="w-3.5 h-3.5" strokeWidth={3} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  {photos.length < MAX_PHOTOS && (
+                    <button
+                      type="button" onClick={() => fileRef.current?.click()}
+                      className="aspect-square rounded-xl border-2 border-dashed border-ink flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-brand-500 hover:border-brand-500 transition-colors"
+                    >
+                      <ImagePlus className="w-6 h-6" strokeWidth={1.5} />
+                      <span className="text-[10px] font-extrabold">Tambah</span>
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] font-semibold text-gray-400 mt-1.5">Foto pertama jadi cover. Geser dengan ‹ › untuk mengatur urutan banner.</p>
+              </>
+            )}
+            <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleFileChange} />
           </div>
 
           {/* Name */}
@@ -323,6 +382,11 @@ function StudioCard({
       {/* image banner */}
       <div className="relative h-48 w-full overflow-hidden">
         <StudioImage studio={studio} />
+        {(studio.photos?.length ?? 0) > 1 && (
+          <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border-2 border-ink text-[11px] font-extrabold text-ink">
+            <Images className="w-3 h-3" strokeWidth={2.5} /> {studio.photos!.length}
+          </span>
+        )}
         {/* status badge */}
         <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
           <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold border-2 border-ink shadow-cartoon-sm ${studio.is_active ? 'bg-green-400 text-white' : 'bg-gray-200 text-gray-600'}`}>

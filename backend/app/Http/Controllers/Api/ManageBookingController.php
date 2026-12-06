@@ -122,6 +122,7 @@ class ManageBookingController extends Controller
             'end_time'         => $b->end_time,
             'sessions'         => $b->sessions,
             'photobox'         => $b->isPhotobox(),
+            'checked_in_at'    => $b->checked_in_at?->toIso8601String(),
             'amount'           => $b->payment?->amount,
             'payment_status'   => $b->payment?->status,
             'refund_amount'    => $b->payment?->refund_amount,

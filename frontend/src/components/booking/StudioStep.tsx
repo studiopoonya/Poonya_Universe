@@ -32,17 +32,62 @@ function useGeometry() {
   return g
 }
 
-function StudioPhoto({ studio }: { studio: Studio }) {
-  if (studio.thumbnail_url) {
-    return <img src={studio.thumbnail_url} alt={studio.name} draggable={false} decoding="async" className="absolute inset-0 w-full h-full object-cover" />
+/** Time each photo stays in the banner. */
+const SLIDE_MS = 3500
+
+/**
+ * The studio's photos as a sliding banner. Only the centred card plays (swiping the card
+ * itself still switches studio); people who asked for less motion get the cover only.
+ */
+function StudioPhoto({ studio, playing }: { studio: Studio; playing: boolean }) {
+  const photos = studio.photos?.length ? studio.photos : studio.thumbnail_url ? [studio.thumbnail_url] : []
+  const [i, setI] = useState(0)
+
+  useEffect(() => {
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (!playing || photos.length < 2 || still) return
+    const t = window.setInterval(() => setI((n) => (n + 1) % photos.length), SLIDE_MS)
+    return () => window.clearInterval(t)
+  }, [playing, photos.length])
+
+  if (!photos.length) {
+    // No photo yet: studio colour as a placeholder
+    return (
+      <div
+        className="absolute inset-0 flex items-center justify-center text-6xl"
+        style={{ background: `linear-gradient(150deg, ${studio.color}55 0%, ${studio.color} 60%, #1A1A2E 120%)` }}
+      >
+        <span className="-mt-16 drop-shadow-lg">📸</span>
+      </div>
+    )
   }
-  // No photo yet: studio colour as a placeholder
+
+  const at = i % photos.length
   return (
-    <div
-      className="absolute inset-0 flex items-center justify-center text-6xl"
-      style={{ background: `linear-gradient(150deg, ${studio.color}55 0%, ${studio.color} 60%, #1A1A2E 120%)` }}
-    >
-      <span className="-mt-16 drop-shadow-lg">📸</span>
+    <div className="absolute inset-0 overflow-hidden">
+      <div
+        className="flex h-full transition-transform duration-700 ease-[cubic-bezier(.22,.61,.36,1)]"
+        style={{ width: `${photos.length * 100}%`, transform: `translateX(-${(at * 100) / photos.length}%)` }}
+      >
+        {photos.map((src, k) => (
+          <img
+            key={src} src={src} alt={k === 0 ? studio.name : ''} draggable={false} decoding="async"
+            loading={k === 0 ? 'eager' : 'lazy'}
+            className="h-full object-cover" style={{ width: `${100 / photos.length}%` }}
+          />
+        ))}
+      </div>
+      {photos.length > 1 && (
+        <div className="absolute top-14 inset-x-0 flex justify-center gap-1.5" aria-hidden="true">
+          {photos.map((src, k) => (
+            <span
+              key={src}
+              className="h-1.5 rounded-full border border-ink/40 transition-all duration-300"
+              style={{ width: k === at ? 16 : 6, background: k === at ? '#fff' : 'rgba(255,255,255,.55)' }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -140,7 +185,7 @@ export default function StudioStep({ onNext, initialValue }: Props) {
                     className="absolute top-1/2 left-1/2 rounded-[22px] border-2 border-ink overflow-hidden bg-ink text-left will-change-transform"
                     style={{ ...cardStyle(d), transition: 'transform .55s cubic-bezier(.22,.61,.36,1), opacity .55s ease' }}
                   >
-                    <StudioPhoto studio={studio} />
+                    <StudioPhoto studio={studio} playing={d === 0} />
                     {/* sheen */}
                     <div className="absolute inset-0" style={{ background: 'radial-gradient(120% 80% at 30% 20%, rgba(255,255,255,.22), transparent 60%)' }} />
                     <span className="absolute top-3 left-3 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-white border-2 border-ink">

@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { format, parseISO } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, X, CheckCircle, XCircle, Download, Receipt } from 'lucide-react'
+import { Search, X, CheckCircle, XCircle, Download, Receipt, List, CalendarDays, LogIn } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '@/lib/axios'
 import { formatIDR, downloadFile } from '@/lib/utils'
@@ -13,6 +13,7 @@ import CollectCashModal from '@/components/admin/CollectCashModal'
 import Pagination from '@/components/admin/Pagination'
 import DatePicker from '@/components/ui/DatePicker'
 import Select from '@/components/ui/Select'
+import BookingCalendar from '@/components/admin/BookingCalendar'
 
 // ─── types ────────────────────────────────────────────────────────────────────
 
@@ -148,6 +149,7 @@ const STATUS_OPTIONS = [
   { value: 'confirmed', label: 'Dikonfirmasi'  },
   { value: 'cancelled', label: 'Dibatalkan'    },
   { value: 'expired',   label: 'Expired'       },
+  { value: 'used',      label: '✅ Sudah Dipakai' },
   { value: 'refund',    label: '💸 Perlu Refund' },
 ]
 
@@ -173,7 +175,28 @@ export default function AdminBookings() {
     onError: (err: any) => toast.error(err.response?.data?.message ?? 'Terjadi kesalahan.'),
   })
 
+  // Customer arrived: mark the booking as used so it can't be used twice
+  const checkIn = useMutation({
+    mutationFn: (b: Booking) => api.patch(`/admin/bookings/${b.id}/check-in`),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ['admin', 'bookings'] })
+      toast.success(res.data?.message ?? 'Check-in berhasil.')
+    },
+    onError: (err: any) => toast.error(err.response?.data?.message ?? 'Gagal check-in.', { duration: 7000 }),
+  })
+  const todayIso = format(new Date(), 'yyyy-MM-dd')
+
   const [params] = useSearchParams()
+
+  // Remembered view — but a link that searches/filters (new-booking email, bell, dashboard) always opens the list
+  const [view, setView] = useState<'list' | 'calendar'>(() => {
+    if (params.get('search') || params.get('status')) return 'list'
+    try { return localStorage.getItem('admin-bookings-view') === 'calendar' ? 'calendar' : 'list' } catch { return 'list' }
+  })
+  const switchView = (v: 'list' | 'calendar') => {
+    setView(v)
+    try { localStorage.setItem('admin-bookings-view', v) } catch { /* private mode */ }
+  }
   const [search,       setSearch]       = useState(params.get('search') ?? '') // e.g. from a new-booking email
   const [searchInput,  setSearchInput]  = useState(params.get('search') ?? '')
   const [statusFilter, setStatusFilter] = useState(params.get('status') ?? '') // e.g. ?status=refund from the dashboard
@@ -184,6 +207,7 @@ export default function AdminBookings() {
     if (urlSearch === null) return
     setSearch(urlSearch)
     setSearchInput(urlSearch)
+    setView('list')
   }, [urlSearch])
   const [exporting,    setExporting]    = useState(false)
   const [dateFilter,   setDateFilter]   = useState('')
@@ -235,6 +259,17 @@ export default function AdminBookings() {
             {data ? `${data.total} total booking` : 'Memuat…'}
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+        <div className="flex rounded-2xl border-2 border-ink bg-white shadow-cartoon-sm overflow-hidden" role="tablist" aria-label="Tampilan">
+          {([['list', 'Daftar', List], ['calendar', 'Kalender', CalendarDays]] as const).map(([v, label, Icon]) => (
+            <button
+              key={v} role="tab" aria-selected={view === v} onClick={() => switchView(v)}
+              className={`flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-extrabold transition-colors ${view === v ? 'bg-ink text-white' : 'text-gray-500 hover:bg-surface-subtle'}`}
+            >
+              <Icon className="w-4 h-4" strokeWidth={2.5} /> {label}
+            </button>
+          ))}
+        </div>
         <button
           disabled={exporting}
           onClick={async () => {
@@ -247,7 +282,21 @@ export default function AdminBookings() {
         >
           <Download className="w-4 h-4" strokeWidth={2.5} /> {exporting ? 'Menyiapkan…' : 'Export Excel'}
         </button>
+        </div>
       </div>
+
+      {view === 'calendar' && (
+        <BookingCalendar
+          onPickDay={(day) => {
+            // Open that day in the list (by session time), where check-in / invoice / cancel are
+            setSearch(''); setSearchInput(''); setStatusFilter('')
+            setDateFilter(day); setSort('session_asc'); setPage(1)
+            switchView('list')
+          }}
+        />
+      )}
+
+      {view === 'list' && (<>
 
       {/* filters */}
       <div className="flex flex-wrap gap-3 mb-5">
@@ -357,7 +406,12 @@ export default function AdminBookings() {
 
                 {/* status */}
                 <div className="shrink-0 sm:w-40 flex flex-col items-end gap-1">
-                  <StatusBadge status={b.status} />
+                  {b.checked_in_at ? (
+                    <span title={b.checked_in_by ? `Check-in oleh ${b.checked_in_by}` : undefined}
+                      className="text-[11px] font-extrabold px-2.5 py-1 rounded-full border-2 bg-ink text-white border-ink">
+                      ✓ Sudah Dipakai {format(parseISO(b.checked_in_at), 'HH:mm')}
+                    </span>
+                  ) : <StatusBadge status={b.status} />}
                   {b.payment?.status === 'refund_pending' && (
                     <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full border-2 bg-orange-50 text-orange-600 border-orange-300">
                       💸 Perlu refund {formatIDR(b.payment.refund_amount ?? b.payment.amount)}
@@ -374,7 +428,7 @@ export default function AdminBookings() {
                 </div>
 
                 {/* actions */}
-                <div className="shrink-0 flex gap-2 w-full sm:w-[216px] justify-end empty:hidden sm:empty:flex">
+                <div className="shrink-0 flex flex-wrap gap-2 w-full sm:w-auto sm:min-w-[216px] justify-end empty:hidden sm:empty:flex [&>button]:whitespace-nowrap">
                   {b.payment?.status === 'refund_pending' && (
                     <button
                       onClick={() => { if (confirm(`Uang ${formatIDR(b.payment!.refund_amount ?? b.payment!.amount)} untuk ${b.customer_name} sudah dikembalikan?`)) markRefunded.mutate(b) }}
@@ -392,6 +446,16 @@ export default function AdminBookings() {
                       <Receipt className="w-3.5 h-3.5" strokeWidth={2.5} /> Invoice
                     </button>
                   )}
+                  {b.status === 'confirmed' && !b.checked_in_at && b.slot?.date === todayIso && (
+                    <button
+                      disabled={checkIn.isPending}
+                      onClick={() => { if (confirm(`Check-in ${b.customer_name} (${b.order_id})?\n\nBooking akan ditandai SUDAH DIPAKAI dan tidak bisa dipakai lagi.`)) checkIn.mutate(b) }}
+                      title="Customer sudah datang: tandai booking sudah dipakai"
+                      className="flex items-center gap-1 text-xs font-extrabold text-white border-2 border-ink bg-brand-500 px-2.5 py-1.5 rounded-xl shadow-cartoon-sm hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-cartoon active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100 disabled:opacity-50"
+                    >
+                      <LogIn className="w-3.5 h-3.5" strokeWidth={2.5} /> Check-in
+                    </button>
+                  )}
                   {(b.status === 'pending' || b.status === 'onsite') && (
                     <button
                       onClick={() => setActionTarget({ action: 'confirm', booking: b })}
@@ -400,7 +464,7 @@ export default function AdminBookings() {
                       <CheckCircle className="w-3.5 h-3.5" strokeWidth={2.5} /> {b.status === 'onsite' ? 'Sudah Bayar' : 'OK'}
                     </button>
                   )}
-                  {(b.status === 'pending' || b.status === 'onsite' || b.status === 'confirmed') && (
+                  {(b.status === 'pending' || b.status === 'onsite' || b.status === 'confirmed') && !b.checked_in_at && (
                     <button
                       onClick={() => setActionTarget({ action: 'cancel', booking: b })}
                       className="flex items-center gap-1 text-xs font-extrabold text-red-500 border-2 border-red-300 bg-red-50 px-2.5 py-1.5 rounded-xl hover:bg-red-100 shadow-[2px_2px_0_#fca5a5] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#fca5a5] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100"
@@ -428,6 +492,8 @@ export default function AdminBookings() {
           onPerPage={(n) => { setPerPage(n); setPage(1) }}
         />
       )}
+
+      </>)}
 
       {/* action modal — an onsite customer paying cash gets the change calculator */}
       <AnimatePresence>

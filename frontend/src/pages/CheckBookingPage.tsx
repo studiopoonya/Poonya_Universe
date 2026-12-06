@@ -21,6 +21,8 @@ interface LookupResult {
   end_time: string | null
   sessions: number
   photobox: boolean
+  /** Used at the studio (checked in) */
+  checked_in_at: string | null
   amount: number | null
   payment_status: string | null
   refund_amount: number | null
@@ -133,9 +135,13 @@ export default function CheckBookingPage() {
                 <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-6 pt-6 border-t-2 border-surface-subtle">
                   <div className="flex items-center justify-between gap-3 mb-3">
                     <p className="font-extrabold text-ink truncate">{booking.customer_name}</p>
-                    <span className={`shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full border-2 border-ink ${STATUS_LABEL[booking.status].cls}`}>
-                      {STATUS_LABEL[booking.status].text}
-                    </span>
+                    {booking.checked_in_at ? (
+                      <span className="shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full border-2 border-ink bg-ink text-white">✓ Sudah dipakai</span>
+                    ) : (
+                      <span className={`shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full border-2 border-ink ${STATUS_LABEL[booking.status].cls}`}>
+                        {STATUS_LABEL[booking.status].text}
+                      </span>
+                    )}
                   </div>
                   <div className="bg-surface-subtle rounded-2xl px-4 py-2 mb-4">
                     {[
