@@ -377,7 +377,7 @@ export default function AdminBookings() {
                 key={b.id}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="px-4 sm:px-5 py-4 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 sm:gap-4 hover:bg-surface-muted/50 transition-colors"
+                className="px-4 sm:px-5 py-4 flex flex-wrap min-[1400px]:flex-nowrap items-center gap-x-3 gap-y-2 sm:gap-x-4 hover:bg-surface-muted/50 transition-colors"
               >
                 {/* studio color dot */}
                 <div className="w-3 h-3 rounded-full shrink-0 border-2 border-ink"
@@ -395,8 +395,8 @@ export default function AdminBookings() {
                   </p>
                 </div>
 
-                {/* customer */}
-                <div className="flex-1 min-w-0">
+                {/* customer — never squeezed out (tablets: the buttons go to a second line instead) */}
+                <div className="flex-1 min-w-[120px]">
                   <p className="text-sm font-extrabold text-ink truncate">{b.customer_name}</p>
                   <p className="text-xs font-bold text-gray-400 truncate">{b.customer_phone}</p>
                   {!!b.addons?.length && (
@@ -407,7 +407,7 @@ export default function AdminBookings() {
                 </div>
 
                 {/* studio */}
-                <div className="hidden sm:block shrink-0 w-44">
+                <div className="hidden sm:block shrink-0 w-36 min-[1400px]:w-44">
                   <p className="text-xs font-extrabold text-gray-700 truncate">
                     {(b as any).studio?.name ?? '—'}
                   </p>
@@ -440,7 +440,7 @@ export default function AdminBookings() {
                 </div>
 
                 {/* actions */}
-                <div className="shrink-0 flex flex-wrap gap-2 w-full sm:w-auto sm:min-w-[216px] justify-end empty:hidden sm:empty:flex [&>button]:whitespace-nowrap">
+                <div className="shrink-0 flex flex-wrap gap-2 w-full min-[1400px]:w-[300px] justify-end empty:hidden min-[1400px]:empty:flex [&>button]:whitespace-nowrap">
                   {b.payment?.status === 'refund_pending' && (
                     <button
                       onClick={() => { if (confirm(`Uang ${formatIDR(b.payment!.refund_amount ?? b.payment!.amount)} untuk ${b.customer_name} sudah dikembalikan?`)) markRefunded.mutate(b) }}
