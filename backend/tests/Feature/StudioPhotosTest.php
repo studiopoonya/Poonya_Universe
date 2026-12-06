@@ -25,7 +25,7 @@ class StudioPhotosTest extends TestCase
         $photos = $res->json('photos');
         $this->assertCount(3, $photos);
         $this->assertSame($photos[0], $res->json('thumbnail_url')); // the first is the cover
-        foreach ($photos as $url) Storage::disk('public')->assertExists(str_replace('/storage/', '', $url));
+        foreach ($photos as $url) Storage::disk('public')->assertExists(self::diskPath($url));
 
         // Public studio list carries them for the booking page banner
         $this->getJson('/api/studios')->assertJsonPath('0.photos', $photos);
@@ -51,7 +51,7 @@ class StudioPhotosTest extends TestCase
         $this->assertCount(2, $photos);
         $this->assertSame($b, $photos[0]);
         $this->assertSame($b, $res->json('thumbnail_url'));
-        Storage::disk('public')->assertMissing(str_replace('/storage/', '', $a)); // removed photo's file is deleted
+        Storage::disk('public')->assertMissing(self::diskPath($a)); // removed photo's file is deleted
     }
 
     public function test_edit_without_photo_fields_keeps_them(): void
@@ -75,7 +75,7 @@ class StudioPhotosTest extends TestCase
     {
         $studio = $this->studio(['thumbnail_url' => '/storage/studios/old.jpg']);
 
-        $this->assertSame(['/storage/studios/old.jpg'], $studio->fresh()->photos);
+        $this->assertSame([url('/storage/studios/old.jpg')], $studio->fresh()->photos);
     }
 
     public function test_deleting_a_studio_deletes_its_photo_files(): void
@@ -89,7 +89,7 @@ class StudioPhotosTest extends TestCase
 
         $this->asUser($admin)->deleteJson("/api/admin/studios/{$id}")->assertOk();
 
-        foreach ($photos as $url) Storage::disk('public')->assertMissing(str_replace('/storage/', '', $url));
+        foreach ($photos as $url) Storage::disk('public')->assertMissing(self::diskPath($url));
     }
 
     public function test_removing_every_photo(): void
@@ -114,5 +114,20 @@ class StudioPhotosTest extends TestCase
         $c = $this->asUser($admin)->postJson('/api/admin/studios', $this->form(['name' => 'Studio C']))->json();
         $this->asUser($admin)->putJson("/api/admin/studios/{$c['id']}", ['name' => 'Studio A'])->assertOk();
         $this->asUser($admin)->putJson("/api/admin/studios/{$a['id']}", ['name' => 'Studio A'])->assertOk()->assertJsonPath('slug', $a['slug']);
+    }
+
+    public function test_photo_urls_are_full_urls_so_the_site_domain_can_load_them(): void
+    {
+        $this->studio(['thumbnail_url' => '/storage/studios/old.jpg']);
+
+        $this->getJson('/api/studios')
+            ->assertJsonPath('0.photos.0', url('/storage/studios/old.jpg'))
+            ->assertJsonPath('0.thumbnail_url', url('/storage/studios/old.jpg'));
+        $this->assertSame('/storage/studios/old.jpg', \App\Models\Studio::first()->getRawOriginal('thumbnail_url'), 'stored without the domain');
+    }
+
+    private static function diskPath(string $url): string
+    {
+        return ltrim(substr((string) parse_url($url, PHP_URL_PATH), strlen('/storage/')), '/');
     }
 }

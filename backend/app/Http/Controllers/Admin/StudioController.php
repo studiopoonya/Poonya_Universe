@@ -41,7 +41,7 @@ class StudioController extends Controller
             abort_if($active, 422, 'Tipe tidak bisa diubah selama studio ini masih punya booking aktif yang akan datang.');
         }
 
-        $before = $studio->photos;
+        $before = $studio->storedPhotos();
         $data   = [...$data, ...$this->photos($request, $before)];
 
         $studio->update($data);
@@ -92,7 +92,7 @@ class StudioController extends Controller
             foreach ((array) $order as $item) {
                 if (preg_match('/^new:(\d+)$/', (string) $item, $m)) {
                     if (isset($uploads[(int) $m[1]])) $urls[] = Storage::url($uploads[(int) $m[1]]->store('studios', 'public'));
-                } elseif (in_array($item, $current, true)) {
+                } elseif (in_array($item = Studio::storedUrl((string) $item), $current, true)) {
                     $urls[] = $item; // only photos this studio already has — never a URL from elsewhere
                 }
             }

@@ -31,12 +31,36 @@ class Studio extends Model
 
     protected $appends = ['photos'];
 
-    /** Photo URLs in order, the cover first (older studios only have thumbnail_url). */
-    public function getPhotosAttribute(): array
+    /** Photo URLs as stored (/storage/...), the cover first (older studios only have thumbnail_url). */
+    public function storedPhotos(): array
     {
         $gallery = array_values(array_filter((array) $this->gallery));
 
-        return $gallery ?: array_values(array_filter([$this->thumbnail_url]));
+        return $gallery ?: array_values(array_filter([$this->attributes['thumbnail_url'] ?? null]));
+    }
+
+    /** Full photo URLs: the site runs on another domain than the API, so "/storage/..." alone won't load. */
+    public function getPhotosAttribute(): array
+    {
+        return array_map([self::class, 'absoluteUrl'], $this->storedPhotos());
+    }
+
+    public function getThumbnailUrlAttribute(?string $value): ?string
+    {
+        return $value ? self::absoluteUrl($value) : null;
+    }
+
+    public static function absoluteUrl(string $url): string
+    {
+        return str_starts_with($url, '/') ? url($url) : $url;
+    }
+
+    /** Back to the stored form: a full URL of one of our uploads becomes "/storage/...". */
+    public static function storedUrl(string $url): string
+    {
+        $path = (string) parse_url($url, PHP_URL_PATH);
+
+        return str_starts_with($path, '/storage/') ? $path : $url;
     }
 
     /** Photobox: customers pick an arrival hour and buy sessions; the hour is shared up to the quota. */
