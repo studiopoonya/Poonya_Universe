@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\{Booking, PaymentTest};
+use App\Models\{Booking, ManualCharge, PaymentTest};
 use Illuminate\Support\Facades\{DB, Log};
 
 /**
@@ -27,6 +27,12 @@ class PaymentOutcome
         // Admin "Tes Pembayaran" charges aren't bookings
         if (PaymentTest::isTestOrder($orderId)) {
             PaymentTest::where('order_id', $orderId)->first()?->record($outcome, $method, $rawPayload);
+            return;
+        }
+
+        // QRIS the team made by hand (Admin → Transaksi) isn't a booking either
+        if (ManualCharge::isManualOrder($orderId)) {
+            ManualCharge::record($orderId, $outcome, $method, $gatewayRef, $rawPayload);
             return;
         }
 

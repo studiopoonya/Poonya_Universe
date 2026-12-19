@@ -106,6 +106,18 @@ Route::middleware(['auth:sanctum', 'admin'])
             Route::put('referral', [Admin\ReferralController::class, 'update']);
         });
 
+        // QRIS codes the team makes for things outside a booking (this page is shown to customers)
+        Route::middleware('permission:manual_qris')->group(function () {
+            Route::post('manual-qris',          [Admin\ManualQrisController::class, 'store'])->middleware('throttle:20,1');
+            Route::get('manual-qris/latest',    [Admin\ManualQrisController::class, 'latest']);
+            Route::get('manual-qris/{orderId}', [Admin\ManualQrisController::class, 'show']);
+        });
+
+        // Every payment in one list (team only)
+        Route::middleware('permission:transactions')->group(function () {
+            Route::get('transactions', [Admin\TransactionController::class, 'index']);
+        });
+
         Route::middleware('permission:reports')->group(function () {
             Route::get('reports/finance',        [Admin\ReportController::class, 'finance']);
             Route::get('reports/finance/export', [Admin\ReportController::class, 'export']);

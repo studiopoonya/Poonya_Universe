@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
-import { format, parseISO, subMinutes } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, X, CheckCircle, XCircle, Download, Receipt, List, CalendarDays, LogIn } from 'lucide-react'
@@ -10,13 +10,11 @@ import api from '@/lib/axios'
 import { formatIDR, downloadFile } from '@/lib/utils'
 import type { Booking } from '@/types'
 import CollectCashModal from '@/components/admin/CollectCashModal'
+import CheckInModal, { CHECK_IN_EARLY_MINUTES, checkInOpensAt } from '@/components/admin/CheckInModal'
 import Pagination from '@/components/admin/Pagination'
 import DatePicker from '@/components/ui/DatePicker'
 import Select from '@/components/ui/Select'
 import BookingCalendar from '@/components/admin/BookingCalendar'
-
-/** Same as Booking::CHECK_IN_EARLY_MINUTES on the server. */
-const CHECK_IN_EARLY_MINUTES = 30
 
 // ─── types ────────────────────────────────────────────────────────────────────
 
@@ -178,15 +176,8 @@ export default function AdminBookings() {
     onError: (err: any) => toast.error(err.response?.data?.message ?? 'Terjadi kesalahan.'),
   })
 
-  // Customer arrived: mark the booking as used so it can't be used twice
-  const checkIn = useMutation({
-    mutationFn: (b: Booking) => api.patch(`/admin/bookings/${b.id}/check-in`),
-    onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: ['admin', 'bookings'] })
-      toast.success(res.data?.message ?? 'Check-in berhasil.')
-    },
-    onError: (err: any) => toast.error(err.response?.data?.message ?? 'Gagal check-in.', { duration: 7000 }),
-  })
+  // Customer arrived: the pop-up marks the booking as used so it can't be used twice
+  const [checkInTarget, setCheckInTarget] = useState<Booking | null>(null)
   // Ticks so a waiting Check-in button opens by itself (the server checks the same window)
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -194,9 +185,6 @@ export default function AdminBookings() {
     return () => clearInterval(t)
   }, [])
   const todayIso = format(now, 'yyyy-MM-dd')
-
-  /** When check-in opens for a booking: 30 min before its session, on that day only. */
-  const checkInOpensAt = (b: Booking) => subMinutes(parseISO(`${b.slot!.date}T${b.slot!.start_time}`), CHECK_IN_EARLY_MINUTES)
 
   const [params] = useSearchParams()
 
@@ -465,8 +453,7 @@ export default function AdminBookings() {
                     const when  = b.slot.date === todayIso ? format(opens, 'HH:mm') : format(opens, 'd MMM', { locale: idLocale })
                     return open ? (
                       <button
-                        disabled={checkIn.isPending}
-                        onClick={() => { if (confirm(`Check-in ${b.customer_name} (${b.order_id})?\n\nBooking akan ditandai SUDAH DIPAKAI dan tidak bisa dipakai lagi.`)) checkIn.mutate(b) }}
+                        onClick={() => { setNow(new Date()); setCheckInTarget(b) }}
                         title="Customer sudah datang: tandai booking sudah dipakai"
                         className="flex items-center gap-1 text-xs font-extrabold text-white border-2 border-ink bg-brand-500 px-2.5 py-1.5 rounded-xl shadow-cartoon-sm hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-cartoon active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100 disabled:opacity-50"
                       >
@@ -523,6 +510,9 @@ export default function AdminBookings() {
 
       {/* action modal — an onsite customer paying cash gets the change calculator */}
       <AnimatePresence>
+        {checkInTarget && (
+          <CheckInModal key="check-in-modal" booking={checkInTarget} now={now} onClose={() => setCheckInTarget(null)} />
+        )}
         {actionTarget?.action === 'confirm' && actionTarget.booking.status === 'onsite' && (
           <CollectCashModal key="cash-modal" booking={actionTarget.booking} onClose={() => setActionTarget(null)} />
         )}

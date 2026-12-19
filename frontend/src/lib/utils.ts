@@ -32,3 +32,9 @@ export async function downloadFile(url: string, params: Record<string, string | 
 export function peopleLabel(s: { capacity: number; extra_people?: number }): string {
   return s.extra_people ? `${s.capacity}–${s.capacity + s.extra_people} orang` : `Max ${s.capacity}`
 }
+
+/** Payment method names as shown to the team. */
+export const METHOD_LABEL: Record<string, string> = {
+  qris: 'QRIS', cash: 'Tunai', bank_transfer: 'Transfer Bank', credit_card: 'Kartu Kredit',
+  gopay: 'GoPay', shopeepay: 'ShopeePay', echannel: 'Mandiri Bill', midtrans: 'Online (Midtrans)', xendit: 'Online (Xendit)',
+}

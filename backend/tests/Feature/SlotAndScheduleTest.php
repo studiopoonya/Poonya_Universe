@@ -11,7 +11,9 @@ class SlotAndScheduleTest extends TestCase
     public function test_slots_are_created_on_demand_from_operational_hours(): void
     {
         $studio = $this->studio();
-        $day = $this->weekday(20)->toDateString();
+        $date = $this->weekday(20);
+        if ($date->isFriday()) $date->subDay(); // Fridays stay open until 22:00
+        $day = $date->toDateString();
 
         $res = $this->getJson("/api/slots/available?studio_id={$studio->id}&date={$day}")->assertOk();
 

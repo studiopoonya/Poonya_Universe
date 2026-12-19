@@ -25,6 +25,7 @@ const ICON: Record<string, string> = {
   'booking.rescheduled': '🔁',
   'booking.cancelled': '❌',
   'payment.late': '⚠️',
+  'payment.manual_paid': '💰',
   'referral.rewarded': '🎁',
 }
 
@@ -34,6 +35,7 @@ const TITLE: Record<string, string> = {
   'booking.rescheduled': 'Jadwal diubah customer',
   'booking.cancelled': 'Dibatalkan customer',
   'payment.late': 'Uang masuk, perlu refund',
+  'payment.manual_paid': 'QRIS manual dibayar',
   'referral.rewarded': 'Referral berhasil',
 }
 
@@ -60,10 +62,11 @@ export default function NotificationBell({ align = 'right' }: { align?: 'left' |
     const newest = data.items[0].id
     if (lastSeenId.current !== null && newest > lastSeenId.current) {
       data.items
-        .filter((n) => n.id > lastSeenId.current! && n.action === 'booking.paid')
+        .filter((n) => n.id > lastSeenId.current! && (n.action === 'booking.paid' || n.action === 'payment.manual_paid'))
         .forEach((n) => toast.success(n.description, { icon: '💰', duration: 8000 }))
       qc.invalidateQueries({ queryKey: ['admin', 'dashboard'] })
       qc.invalidateQueries({ queryKey: ['admin', 'bookings'] })
+      qc.invalidateQueries({ queryKey: ['admin', 'transactions'] })
     }
     lastSeenId.current = newest
   }, [data, qc])

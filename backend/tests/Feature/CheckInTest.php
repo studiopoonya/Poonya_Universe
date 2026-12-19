@@ -69,14 +69,36 @@ class CheckInTest extends TestCase
         $this->asUser($admin)->patchJson("/api/admin/bookings/{$b->id}/check-in")->assertOk();
     }
 
-    public function test_late_arrival_on_the_day_can_still_check_in(): void
+    public function test_check_in_after_the_session_needs_the_arrival_time(): void
     {
         $this->travelTo(today()->setTime(9, 0));
         $b = $this->book($this->slot($this->studio(), today(), '10:00'));
         $this->notifyMidtrans($b->order_id, 'settlement');
 
         $this->travelTo(today()->setTime(10, 45));
+        $admin = $this->admin();
+        $url   = "/api/admin/bookings/{$b->id}/check-in";
+        $this->asUser($admin)->patchJson($url)->assertStatus(422)
+            ->assertJsonFragment(['message' => 'Sesi ini sudah selesai jam 10:30. Isi dulu customer datang jam berapa.']);
+        $this->asUser($admin)->patchJson($url, ['arrived_at' => '09:20'])->assertStatus(422); // before check-in opens
+        $this->asUser($admin)->patchJson($url, ['arrived_at' => '11:30'])->assertStatus(422); // still to come
+        $this->asUser($admin)->patchJson($url, ['arrived_at' => 'abc'])->assertStatus(422);
+        $this->assertNull($b->fresh()->checked_in_at);
+
+        $this->asUser($admin)->patchJson($url, ['arrived_at' => '10:05'])->assertOk();
+        $this->assertSame('10:05', $b->fresh()->checked_in_at->format('H:i'));
+        $this->assertStringContainsString('datang jam 10:05 (dicatat jam 10:45)', \App\Models\ActivityLog::where('action', 'booking.checked_in')->value('description'));
+    }
+
+    public function test_late_but_during_the_session_checks_in_without_a_time(): void
+    {
+        $this->travelTo(today()->setTime(9, 0));
+        $b = $this->book($this->slot($this->studio(), today(), '10:00'));
+        $this->notifyMidtrans($b->order_id, 'settlement');
+
+        $this->travelTo(today()->setTime(10, 20));
         $this->asUser($this->admin())->patchJson("/api/admin/bookings/{$b->id}/check-in")->assertOk();
+        $this->assertSame('10:20', $b->fresh()->checked_in_at->format('H:i'));
     }
 
     public function test_calendar_lists_the_months_active_bookings(): void

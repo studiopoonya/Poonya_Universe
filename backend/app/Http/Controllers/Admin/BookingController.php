@@ -183,18 +183,28 @@ class BookingController extends Controller
     /**
      * The customer arrived: mark the booking as used, so the same booking (email / Order ID)
      * can't be used for a second session, cancelled for a refund or moved afterwards.
+     * Once the session is over, staff must say when the customer came (arrived_at, "HH:MM").
      */
     public function checkIn(Request $request, Booking $booking): JsonResponse
     {
+        $request->validate(['arrived_at' => 'nullable|date_format:H:i'], ['arrived_at.date_format' => 'Jam datang tidak valid.']);
+
         $booking = DB::transaction(function () use ($request, $booking) {
             $booking = Booking::with(['slot', 'studio'])->lockForUpdate()->findOrFail($booking->id);
             abort_if($reason = $booking->checkInBlockedReason(), 422, (string) $reason);
 
-            $booking->update(['checked_in_at' => now(), 'checked_in_by' => $request->user()?->name]);
+            $arrived = $request->filled('arrived_at') ? today()->setTimeFromTimeString($request->arrived_at) : null;
+            abort_if(! $arrived && now()->gt($booking->endsAt()), 422, 'Sesi ini sudah selesai jam ' . $booking->endsAt()->format('H:i') . '. Isi dulu customer datang jam berapa.');
+            abort_if($arrived?->lt($booking->checkInOpensAt()), 422, 'Jam datang paling awal ' . $booking->checkInOpensAt()->format('H:i') . ' (' . Booking::CHECK_IN_EARLY_MINUTES . ' menit sebelum sesi).');
+            // A few minutes of slack: the tablet's clock may run ahead of the server's
+            abort_if($arrived?->gt(now()->addMinutes(5)), 422, 'Jam datang tidak boleh lebih dari jam sekarang.');
+
+            $booking->update(['checked_in_at' => $arrived?->min(now()) ?? now(), 'checked_in_by' => $request->user()?->name]);
 
             return $booking;
         });
-        Activity::log('booking.checked_in', "{$booking->customer_name} check-in ({$booking->order_id}) — {$booking->studio?->name} {$booking->timeRange()}", $booking);
+        Activity::log('booking.checked_in', "{$booking->customer_name} check-in ({$booking->order_id}) — {$booking->studio?->name} {$booking->timeRange()}"
+            . ($request->filled('arrived_at') ? ', datang jam ' . $booking->checked_in_at->format('H:i') . ' (dicatat jam ' . now()->format('H:i') . ')' : ''), $booking);
 
         return response()->json(['message' => "Check-in {$booking->customer_name} berhasil. Selamat berfoto! 📸", 'checked_in_at' => $booking->checked_in_at]);
     }

@@ -25,6 +25,8 @@ const PAGE_PERMS = [
   { key: 'bookings', label: 'Bookings' },
   { key: 'studios',  label: 'Studio, Jadwal & Add-on' },
   { key: 'promos',   label: 'Promo & Referral' },
+  { key: 'manual_qris', label: 'QRIS Manual' },
+  { key: 'transactions', label: 'Transaksi' },
   { key: 'reports',  label: 'Laporan Keuangan' },
   { key: 'settings', label: 'Settings' },
 ]

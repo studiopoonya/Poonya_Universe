@@ -23,6 +23,9 @@ const AdminPromos    = lazy(() => import('@/pages/admin/AdminPromos'))
 const AdminSchedule  = lazy(() => import('@/pages/admin/AdminSchedule'))
 const AdminSecurity  = lazy(() => import('@/pages/admin/AdminSecurity'))
 const AdminAddons    = lazy(() => import('@/pages/admin/AdminAddons'))
+const AdminManualQris = lazy(() => import('@/pages/admin/AdminManualQris'))
+const AdminManualQrisCode = lazy(() => import('@/pages/admin/AdminManualQrisCode'))
+const AdminTransactions = lazy(() => import('@/pages/admin/AdminTransactions'))
 const AdminReports   = lazy(() => import('@/pages/admin/AdminReports'))
 const AdminActivity  = lazy(() => import('@/pages/admin/AdminActivity'))
 const AdminBackup    = lazy(() => import('@/pages/admin/AdminBackup'))
@@ -59,6 +62,9 @@ export default function App() {
           {/* Admin login (no auth required) */}
           <Route path="/admin/login" element={<LoginPage />} />
 
+          {/* Code shown to customers: signed in, but without the admin menu around it */}
+          <Route path="/admin/qris/:orderId" element={<RequireAdmin><AdminManualQrisCode /></RequireAdmin>} />
+
           {/* Admin (auth required) */}
           <Route
             path="/admin"
@@ -78,6 +84,8 @@ export default function App() {
             <Route path="schedule"      element={<AdminSchedule />} />
             <Route path="security"      element={<AdminSecurity />} />
             <Route path="addons"        element={<AdminAddons />} />
+            <Route path="qris"          element={<AdminManualQris />} />
+            <Route path="transactions"  element={<AdminTransactions />} />
             <Route path="reports"       element={<AdminReports />} />
             <Route path="logs"          element={<AdminActivity />} />
             <Route path="backup"        element={<AdminBackup />} />

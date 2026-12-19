@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Payment;
+use App\Models\{ManualCharge, Payment};
 use Carbon\Carbon;
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\DB;
@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Monthly money report: what came in (online vs cash), what went back out as refunds,
  * and a per-transaction export to match against the Midtrans dashboard (SELFSTUDIO- order IDs).
  *
+ * QRIS the team made by hand (Admin → Transaksi) counts as online income, without a studio.
  * Income is counted on the day it was paid; refunds on the day they were returned.
  */
 class ReportController extends Controller
@@ -31,6 +32,10 @@ class ReportController extends Controller
             ->where('payments.amount', '>', 0)
             ->whereBetween('payments.paid_at', [$start, $end]);
 
+        $manual      = fn () => ManualCharge::where('status', 'paid')->whereBetween('paid_at', [$start, $end]);
+        $manualTotal = (int) $manual()->sum('amount');
+        $manualCount = $manual()->count();
+
         $channel = "CASE WHEN payments.gateway = 'cash' THEN 'cash' ELSE 'online' END";
 
         $byChannel = $received()->groupBy(DB::raw($channel))
@@ -39,7 +44,11 @@ class ReportController extends Controller
 
         $byMethod = $received()->groupBy(DB::raw('COALESCE(payments.method, payments.gateway)'))->orderByDesc('total')
             ->get([DB::raw("COALESCE(payments.method, payments.gateway) as method"), DB::raw('COUNT(*) as count'), DB::raw('SUM(payments.amount) as total')])
-            ->map(fn ($r) => ['method' => $r->method, 'count' => (int) $r->count, 'total' => (int) $r->total]);
+            ->concat($manual()->groupBy(DB::raw('COALESCE(method, provider)'))
+                ->get([DB::raw('COALESCE(method, provider) as method'), DB::raw('COUNT(*) as count'), DB::raw('SUM(amount) as total')]))
+            ->groupBy('method')
+            ->map(fn ($rows, $method) => ['method' => $method, 'count' => (int) $rows->sum('count'), 'total' => (int) $rows->sum('total')])
+            ->sortByDesc('total')->values();
 
         $byStudio = $received()->join('studios', 'studios.id', '=', 'bookings.studio_id')
             ->groupBy('studios.id', 'studios.name', 'studios.color')->orderByDesc('total')
@@ -65,27 +74,34 @@ class ReportController extends Controller
             $row[$r->channel] = (int) $r->total;
             $daily->put($r->d, $row);
         }
+        foreach ($manual()->groupBy(DB::raw('DATE(paid_at)'))->get([DB::raw('DATE(paid_at) as d'), DB::raw('SUM(amount) as total')]) as $r) {
+            $row = $daily->get($r->d, ['date' => $r->d, 'online' => 0, 'cash' => 0, 'refunds' => 0]);
+            $row['online'] += (int) $r->total;
+            $daily->put($r->d, $row);
+        }
         foreach ((clone $refunded)->groupBy(DB::raw("DATE($refundedAt)"))->get([DB::raw("DATE($refundedAt) as d"), DB::raw('SUM(COALESCE(refund_amount, amount)) as total')]) as $r) {
             $row = $daily->get($r->d, ['date' => $r->d, 'online' => 0, 'cash' => 0, 'refunds' => 0]);
             $row['refunds'] = (int) $r->total;
             $daily->put($r->d, $row);
         }
 
-        $gross = (int) $totals->gross;
+        $gross = (int) $totals->gross + $manualTotal;
 
         return response()->json([
             'month'   => $start->format('Y-m'),
             'summary' => [
                 'gross'            => $gross,
-                'transactions'     => (int) $totals->count,
-                'online'           => (int) ($byChannel['online']->total ?? 0),
-                'online_count'     => (int) ($byChannel['online']->count ?? 0),
+                'transactions'     => (int) $totals->count + $manualCount,
+                'online'           => (int) ($byChannel['online']->total ?? 0) + $manualTotal,
+                'online_count'     => (int) ($byChannel['online']->count ?? 0) + $manualCount,
                 'cash'             => (int) ($byChannel['cash']->total ?? 0),
                 'cash_count'       => (int) ($byChannel['cash']->count ?? 0),
                 'refunded'         => $refundedTotal,
                 'net'              => $gross - $refundedTotal,
                 'discounts'        => (int) $totals->discounts,
                 'addons'           => (int) $totals->addons,
+                'manual'           => $manualTotal, // already part of online
+                'manual_count'     => $manualCount,
                 // Outstanding right now, whatever month the money came in
                 'refund_pending'       => (int) Payment::where('status', 'refund_pending')->sum(DB::raw('COALESCE(refund_amount, amount)')),
                 'refund_pending_count' => Payment::where('status', 'refund_pending')->count(),
@@ -107,11 +123,13 @@ class ReportController extends Controller
                 ->orWhere(fn ($q) => $q->where('status', 'refunded')->whereBetween(DB::raw('COALESCE(refunded_at, updated_at)'), [$start, $end])))
             ->orderBy('paid_at');
 
-        return response()->streamDownload(function () use ($rows) {
+        $manual = ManualCharge::where('status', 'paid')->whereBetween('paid_at', [$start, $end])->orderBy('paid_at');
+
+        return response()->streamDownload(function () use ($rows, $manual) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel shows names correctly
             fputcsv($out, ['Tanggal Bayar', 'Order ID', 'Customer', 'Studio', 'Tanggal Sesi', 'Kanal', 'Metode', 'Ref. Gateway',
-                'Jumlah Masuk', 'Status', 'Refund', 'Tanggal Refund'], ';');
+                'Jumlah Masuk', 'Status', 'Refund', 'Tanggal Refund', 'Keterangan'], ';');
 
             $rows->chunk(500, function ($payments) use ($out) {
                 foreach ($payments as $p) {
@@ -129,7 +147,16 @@ class ReportController extends Controller
                         match ($p->status) { 'paid' => 'Lunas', 'refund_pending' => 'Perlu refund', 'refunded' => 'Sudah refund', default => $p->status },
                         in_array($p->status, ['refund_pending', 'refunded'], true) ? ($p->refund_amount ?? $p->amount) : '',
                         $p->status === 'refunded' ? ($p->refunded_at ?? $p->updated_at)?->format('Y-m-d H:i') : '',
+                        'Booking',
                     ], ';');
+                }
+            });
+
+            // QRIS made by hand, listed after the bookings
+            $manual->chunk(500, function ($charges) use ($out) {
+                foreach ($charges as $c) {
+                    fputcsv($out, [$c->paid_at->format('Y-m-d H:i'), $c->order_id, '', '', '', "Online ({$c->provider})", $c->method, $c->gateway_ref,
+                        $c->amount, 'Lunas', '', '', 'QRIS manual: ' . $c->note], ';');
                 }
             });
 

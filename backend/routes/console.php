@@ -11,6 +11,9 @@ Artisan::command('inspire', function () {
 // Safety net for unpaid bookings when no queue worker is running (needs `schedule:run` in cron)
 Schedule::call(fn () => \App\Models\Booking::expireStale())->everyMinute()->name('expire-stale-bookings');
 
+// Manual QRIS codes past their time: count late payments, close the rest
+Schedule::call(fn () => \App\Models\ManualCharge::closeExpired(app(\App\Services\PaymentGatewayService::class)))->everyFiveMinutes()->name('close-manual-qris')->withoutOverlapping();
+
 // Keep a month of slots ready ahead (slots are also created on demand when a day is opened)
 Schedule::command('slots:generate 30')->dailyAt('00:10')->name('generate-slots');
 

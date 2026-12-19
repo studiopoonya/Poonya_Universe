@@ -6,7 +6,7 @@ import { id as idLocale } from 'date-fns/locale'
 import { Download, Wallet, Smartphone, Banknote, Undo2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '@/lib/axios'
-import { formatIDR, downloadFile } from '@/lib/utils'
+import { formatIDR, downloadFile, METHOD_LABEL } from '@/lib/utils'
 import { MonthPicker } from '@/components/ui/DatePicker'
 
 interface FinanceReport {
@@ -17,6 +17,7 @@ interface FinanceReport {
     cash: number; cash_count: number
     refunded: number; net: number
     discounts: number; addons: number
+    manual: number; manual_count: number
     refund_pending: number; refund_pending_count: number
   }
   by_method: { method: string; count: number; total: number }[]
@@ -25,11 +26,6 @@ interface FinanceReport {
 }
 
 const THIS_MONTH = format(new Date(), 'yyyy-MM')
-
-const METHOD_LABEL: Record<string, string> = {
-  qris: 'QRIS', cash: 'Tunai', bank_transfer: 'Transfer Bank', credit_card: 'Kartu Kredit',
-  gopay: 'GoPay', shopeepay: 'ShopeePay', echannel: 'Mandiri Bill', midtrans: 'Online (Midtrans)', xendit: 'Online (Xendit)',
-}
 
 function Card({ label, value, sub, icon, accent }: { label: string; value: string; sub?: string; icon: React.ReactNode; accent: string }) {
   return (
@@ -113,6 +109,7 @@ export default function AdminReports() {
             </div>
             <div className="text-sm font-bold text-white/70 space-y-0.5 text-right">
               <p>Dari add-on: <span className="text-white">{formatIDR(s.addons)}</span></p>
+              <p>Dari QRIS manual: <span className="text-white">{formatIDR(s.manual)}</span></p>
               <p>Diskon promo diberikan: <span className="text-white">{formatIDR(s.discounts)}</span></p>
             </div>
           </div>

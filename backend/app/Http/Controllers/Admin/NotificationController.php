@@ -17,7 +17,7 @@ class NotificationController extends Controller
     {
         return ActivityLog::query()
             ->where(fn ($q) => $q
-                ->whereIn('action', ['booking.paid', 'booking.reserved', 'booking.rescheduled', 'payment.late', 'referral.rewarded'])
+                ->whereIn('action', ['booking.paid', 'booking.reserved', 'booking.rescheduled', 'payment.late', 'payment.manual_paid', 'referral.rewarded'])
                 ->orWhere(fn ($q) => $q->where('action', 'booking.cancelled')->whereNull('user_id'))); // cancelled by the customer
     }
 

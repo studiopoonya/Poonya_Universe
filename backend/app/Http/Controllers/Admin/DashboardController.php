@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\{Booking, Payment};
+use App\Models\{Booking, ManualCharge, Payment};
 use Carbon\Carbon;
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\DB;
@@ -23,6 +23,9 @@ class DashboardController extends Controller
         // Counting only status 'paid' dropped the whole payment as soon as any refund was involved.
         $paidInMonth = fn () => Payment::whereIn('payments.status', ['paid', 'refund_pending', 'refunded'])->whereBetween('paid_at', [$monthStart, $monthEnd]);
         $kept = "payments.amount - CASE WHEN payments.status IN ('refund_pending', 'refunded') THEN LEAST(COALESCE(payments.refund_amount, payments.amount), payments.amount) ELSE 0 END";
+
+        // QRIS made by hand for things outside a booking is income too
+        $manualInMonth = fn () => ManualCharge::where('status', 'paid')->whereBetween('paid_at', [$monthStart, $monthEnd]);
 
         $totalBookings = Booking::whereBetween('created_at', [$monthStart, $monthEnd])->count();
 
@@ -50,9 +53,11 @@ class DashboardController extends Controller
         $revenueByDay = $paidInMonth()
             ->select(DB::raw('DATE(paid_at) as date'), DB::raw("SUM($kept) as total"))
             ->groupBy('date')
-            ->orderBy('date')
             ->get()
-            ->map(fn ($r) => ['date' => $r->date, 'total' => (int) $r->total]);
+            ->concat($manualInMonth()->select(DB::raw('DATE(paid_at) as date'), DB::raw('SUM(amount) as total'))->groupBy('date')->get())
+            ->groupBy('date')
+            ->map(fn ($rows, $date) => ['date' => $date, 'total' => (int) $rows->sum('total')])
+            ->sortKeys()->values();
 
         $revenueByStudio = $paidInMonth()
             ->join('bookings', 'bookings.id', '=', 'payments.booking_id')
@@ -65,7 +70,7 @@ class DashboardController extends Controller
         return response()->json([
             'month' => $monthStart->format('Y-m'),
             'stats' => [
-                'total_revenue'      => (int) $paidInMonth()->sum(DB::raw($kept)),
+                'total_revenue'      => (int) $paidInMonth()->sum(DB::raw($kept)) + (int) $manualInMonth()->sum('amount'),
                 'total_bookings'     => $totalBookings,
                 'confirmed_bookings' => $confirmedBookings,
                 'upcoming_today'     => $upcomingToday,

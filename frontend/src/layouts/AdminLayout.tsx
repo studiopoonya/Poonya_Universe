@@ -18,6 +18,8 @@ import {
   KeyRound,
   PackagePlus,
   PieChart,
+  QrCode,
+  ArrowLeftRight,
   ScrollText,
   DatabaseBackup,
 } from 'lucide-react'
@@ -32,6 +34,8 @@ const NAV_ITEMS = [
   // Utama: what's used every day
   { group: 'Utama',              to: '/admin',          label: 'Dashboard',        icon: LayoutDashboard, end: true, permission: 'dashboard', adminOnly: false },
   { group: 'Utama',              to: '/admin/bookings', label: 'Bookings',         icon: CalendarCheck,   permission: 'bookings',  adminOnly: false },
+  { group: 'Utama',              to: '/admin/qris',     label: 'QRIS Manual',      icon: QrCode,          permission: 'manual_qris',  adminOnly: false },
+  { group: 'Utama',              to: '/admin/transactions', label: 'Transaksi',    icon: ArrowLeftRight,  permission: 'transactions', adminOnly: false },
   { group: 'Utama',              to: '/admin/reports',  label: 'Laporan',          icon: PieChart,        permission: 'reports',   adminOnly: false },
   // What customers can book and pay for
   { group: 'Studio & Penjualan', to: '/admin/studios',  label: 'Studio',           icon: Store,           permission: 'studios',   adminOnly: false },
