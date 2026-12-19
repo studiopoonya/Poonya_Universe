@@ -15,7 +15,7 @@ export interface ActivityItem {
 /** Icon per kind of event — the first part of the action key (booking.paid → booking). */
 const ICON: Record<string, string> = {
   booking: '📅', payment: '💸', promo: '🏷️', referral: '🎁', addon: '➕', studio: '🏠', schedule: '🗓️',
-  account: '👤', auth: '🔑', settings: '⚙️', backup: '💾', system: '⚠️',
+  attendance: '🕘', account: '👤', auth: '🔑', settings: '⚙️', backup: '💾', system: '⚠️',
 }
 const SPECIFIC: Record<string, string> = {
   'booking.paid': '✅', 'booking.cancelled': '❌', 'booking.payment_failed': '⌛', 'booking.rescheduled': '🔁', 'auth.failed': '🚫',

@@ -43,6 +43,9 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(20)->by($request->ip()),
         ]);
 
+        // Studio tablet: its own counter, so it never uses up the limits of customers on the studio's wifi
+        RateLimiter::for('attendance', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
+
         // Slow down password guessing: per account+IP, and per IP across accounts
         RateLimiter::for('login', fn (Request $request) => [
             Limit::perMinute(5)->by(strtolower((string) $request->input('email')) . '|' . $request->ip()),

@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\{AuthController, BookingController, ManageBookingController, SlotController, StudioController};
+use App\Http\Controllers\Api\{AttendanceKioskController, AuthController, BookingController, ManageBookingController, SlotController, StudioController};
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Webhook\PaymentWebhookController;
 use App\Models\Setting;
@@ -47,6 +47,12 @@ Route::post('auth/two-factor', [AuthController::class, 'twoFactorLogin'])->middl
 
 // Guest booking — throttled so nobody can script-lock every slot
 Route::post('bookings', [BookingController::class, 'store'])->middleware('throttle:bookings');
+
+// Clock-in page on the studio tablet (needs the token of a registered tablet, not a login)
+Route::middleware('throttle:attendance')->group(function () {
+    Route::get('attendance/kiosk',  [AttendanceKioskController::class, 'index']);
+    Route::post('attendance/clock', [AttendanceKioskController::class, 'clock']);
+});
 
 // ── Authenticated ────────────────────────────────────────────────────
 Route::middleware('auth:sanctum')->group(function () {
@@ -136,6 +142,26 @@ Route::middleware(['auth:sanctum', 'admin.only'])
         // "Tes Pembayaran" in Settings: a tiny real charge through the active gateway
         Route::post('payment-test',          [Admin\PaymentTestController::class, 'store'])->middleware('throttle:10,1');
         Route::get('payment-test/{orderId}', [Admin\PaymentTestController::class, 'show']);
+
+        // Admin only: staff must not be able to correct their own hours
+        Route::prefix('attendance')->controller(Admin\AttendanceController::class)->group(function () {
+            Route::get('day',          'day');
+            Route::get('recap',        'recap');
+            Route::get('recap/export', 'export');
+            Route::get('records/{attendance}/photo/{which}', 'photo')->whereIn('which', ['in', 'out']);
+
+            Route::get('employees',                   'employees');
+            Route::post('employees',                  'storeEmployee');
+            Route::put('employees/{employee}',        'updateEmployee');
+            Route::delete('employees/{employee}',     'destroyEmployee');
+            Route::get('employees/{employee}/month',  'employeeMonth');
+            Route::put('employees/{employee}/record', 'saveRecord');
+            Route::put('tolerance',                   'updateTolerance');
+
+            Route::get('devices',             'devices');
+            Route::post('devices',            'storeDevice');
+            Route::delete('devices/{device}', 'destroyDevice');
+        });
 
         Route::get('activity-logs', [Admin\ActivityLogController::class, 'index']);
 

@@ -21,6 +21,7 @@ import {
   QrCode,
   ArrowLeftRight,
   ScrollText,
+  UserCheck,
   DatabaseBackup,
 } from 'lucide-react'
 import api from '@/lib/axios'
@@ -37,6 +38,7 @@ const NAV_ITEMS = [
   { group: 'Utama',              to: '/admin/qris',     label: 'QRIS Manual',      icon: QrCode,          permission: 'manual_qris',  adminOnly: false },
   { group: 'Utama',              to: '/admin/transactions', label: 'Transaksi',    icon: ArrowLeftRight,  permission: 'transactions', adminOnly: false },
   { group: 'Utama',              to: '/admin/reports',  label: 'Laporan',          icon: PieChart,        permission: 'reports',   adminOnly: false },
+  { group: 'Utama',              to: '/admin/attendance', label: 'Absen Staff',  icon: UserCheck,       permission: 'attendance', adminOnly: true },
   // What customers can book and pay for
   { group: 'Studio & Penjualan', to: '/admin/studios',  label: 'Studio',           icon: Store,           permission: 'studios',   adminOnly: false },
   { group: 'Studio & Penjualan', to: '/admin/schedule', label: 'Jadwal',           icon: CalendarClock,   permission: 'studios',   adminOnly: false },

@@ -26,6 +26,8 @@ const AdminAddons    = lazy(() => import('@/pages/admin/AdminAddons'))
 const AdminManualQris = lazy(() => import('@/pages/admin/AdminManualQris'))
 const AdminManualQrisCode = lazy(() => import('@/pages/admin/AdminManualQrisCode'))
 const AdminTransactions = lazy(() => import('@/pages/admin/AdminTransactions'))
+const AdminAttendance = lazy(() => import('@/pages/admin/AdminAttendance'))
+const AttendanceKioskPage = lazy(() => import('@/pages/AttendanceKioskPage'))
 const AdminReports   = lazy(() => import('@/pages/admin/AdminReports'))
 const AdminActivity  = lazy(() => import('@/pages/admin/AdminActivity'))
 const AdminBackup    = lazy(() => import('@/pages/admin/AdminBackup'))
@@ -62,6 +64,9 @@ export default function App() {
           {/* Admin login (no auth required) */}
           <Route path="/admin/login" element={<LoginPage />} />
 
+          {/* Clock-in page on the studio tablet: needs a registered tablet, not a login */}
+          <Route path="/absen" element={<AttendanceKioskPage />} />
+
           {/* Code shown to customers: signed in, but without the admin menu around it */}
           <Route path="/admin/qris/:orderId" element={<RequireAdmin><AdminManualQrisCode /></RequireAdmin>} />
 
@@ -87,6 +92,7 @@ export default function App() {
             <Route path="qris"          element={<AdminManualQris />} />
             <Route path="transactions"  element={<AdminTransactions />} />
             <Route path="reports"       element={<AdminReports />} />
+            <Route path="attendance"    element={<AdminAttendance />} />
             <Route path="logs"          element={<AdminActivity />} />
             <Route path="backup"        element={<AdminBackup />} />
           </Route>

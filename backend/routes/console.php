@@ -29,5 +29,8 @@ Schedule::call(fn () => \Illuminate\Support\Facades\Cache::put('heartbeat:schedu
 // Daily database backup (keeps 14 days; emailed too if set in Admin → Backup)
 Schedule::command('backup:run')->dailyAt('02:30')->name('database-backup')->withoutOverlapping();
 
+// Attendance selfies are only kept for recent days
+Schedule::call(fn () => \App\Models\Attendance::pruneOldPhotos())->dailyAt('03:30')->name('prune-attendance-photos');
+
 // Keep the activity log from growing forever
 Schedule::call(fn () => \App\Models\ActivityLog::where('created_at', '<', now()->subDays(180))->delete())->weekly()->name('prune-activity-log');
