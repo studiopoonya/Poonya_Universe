@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\{Booking, Setting};
-use App\Notifications\{BookingReminder, NewBookingAlert};
+use App\Notifications\{BookingReminder, NewBookingAlert, ReviewRequest};
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -85,6 +85,60 @@ class BookingNotificationsTest extends TestCase
         $this->assertNotNull($tomorrow->fresh()->reminded_at);
         $this->assertNull($later->fresh()->reminded_at);
         $this->assertNull(Booking::find($unpaid->id)->reminded_at);
+    }
+
+    public function test_customers_who_came_are_asked_for_a_review_once(): void
+    {
+        $studio = $this->studio();
+        $date   = $this->weekday(10);
+        $paid   = function (string $time, string $email) use ($studio, $date) {
+            $b = $this->book($this->slot($studio, $date, $time));
+            $this->notifyMidtrans($b->order_id, 'settlement');
+            $b->fresh()->update(['customer_email' => $email]);
+
+            return $b->fresh();
+        };
+        $came   = $paid('10:00', 'sari@example.com');
+        $again  = $paid('12:00', 'sari@example.com');
+        $noShow = $paid('14:00', 'budi@example.com');
+        $came->update(['checked_in_at' => $date->copy()->setTime(10, 0)]);
+        $again->update(['checked_in_at' => $date->copy()->setTime(12, 0)]);
+
+        Notification::fake();
+        $this->travelTo($date->copy()->addDay()->setTime(10, 0));
+
+        $this->artisan('bookings:ask-review')->assertSuccessful(); // off by default
+        Notification::assertSentOnDemandTimes(ReviewRequest::class, 0);
+
+        Setting::set('review_url', 'https://g.page/r/abc/review');
+        $this->artisan('bookings:ask-review')->assertSuccessful(); // filled in, still off
+        Notification::assertSentOnDemandTimes(ReviewRequest::class, 0);
+        Setting::set('review_enabled', '1');
+        $this->artisan('bookings:ask-review')->assertSuccessful();
+        $this->artisan('bookings:ask-review')->assertSuccessful();
+
+        Notification::assertSentOnDemandTimes(ReviewRequest::class, 1);
+        Notification::assertSentOnDemand(ReviewRequest::class, fn ($n, $c, $who) => $who->routes['mail'] === 'sari@example.com'
+            && $n->toMail($who)->actionUrl === 'https://g.page/r/abc/review');
+        $this->assertNull($noShow->fresh()->review_asked_at);
+    }
+
+    public function test_review_menu(): void
+    {
+        $admin = $this->admin();
+        $this->asUser($this->staff(['settings']))->getJson('/api/admin/review')->assertForbidden();
+        $this->asUser($admin)->getJson('/api/admin/review')->assertOk()->assertJson(['enabled' => false, 'url' => '']);
+        $this->putJson('/api/admin/review', ['enabled' => true, 'url' => ''])->assertJsonValidationErrors('url');
+        $this->putJson('/api/admin/review', ['enabled' => true, 'url' => 'g.page/r/abc'])->assertJsonValidationErrors('url');
+        $this->putJson('/api/admin/review', ['enabled' => true, 'url' => 'https://g.page/r/abc', 'message' => "Baris satu\n\nBaris dua"])->assertOk();
+        $this->getJson('/api/admin/review')->assertJson(['enabled' => true, 'url' => 'https://g.page/r/abc', 'message' => "Baris satu\n\nBaris dua"]);
+
+        $mail = (new ReviewRequest('Sari', 'https://g.page/r/abc'))->toMail(new AnonymousNotifiable);
+        $this->assertContains('Baris dua', $mail->introLines);
+
+        Notification::fake();
+        $this->postJson('/api/admin/review/test', ['to' => 'aku@example.com', 'url' => 'https://g.page/r/abc'])->assertOk();
+        Notification::assertSentOnDemandTimes(ReviewRequest::class, 1);
     }
 
     public function test_notify_address_can_be_saved_while_smtp_comes_from_env(): void

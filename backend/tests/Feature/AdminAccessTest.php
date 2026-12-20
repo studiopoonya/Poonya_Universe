@@ -17,6 +17,16 @@ class AdminAccessTest extends TestCase
         $this->postJson('/api/auth/register', ['name' => 'x'])->assertNotFound();
     }
 
+    public function test_income_is_hidden_from_staff_without_the_reports_page(): void
+    {
+        $this->asUser($this->staff(['bookings', 'studios', 'promos', 'manual_qris', 'transactions']))->getJson('/api/admin/dashboard')->assertOk()
+            ->assertJsonPath('stats.total_revenue', null)->assertJsonPath('revenue_by_day', null)->assertJsonPath('revenue_by_studio', null)
+            ->assertJsonPath('stats.total_bookings', 0);
+        $this->getJson('/api/admin/reports/finance')->assertForbidden();
+        $this->asUser($this->staff(['reports']))->getJson('/api/admin/dashboard')->assertJsonPath('stats.total_revenue', 0);
+        $this->asUser($this->admin())->getJson('/api/admin/dashboard')->assertJsonPath('stats.total_revenue', 0);
+    }
+
     public function test_staff_only_reach_pages_ticked_on_their_account(): void
     {
         $staff = $this->staff(['bookings']);

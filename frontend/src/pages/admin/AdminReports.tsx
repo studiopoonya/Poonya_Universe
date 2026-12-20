@@ -31,11 +31,11 @@ function Card({ label, value, sub, icon, accent }: { label: string; value: strin
   return (
     <div className="bg-white rounded-3xl border-2 border-ink shadow-cartoon p-5">
       <div className="flex items-start justify-between gap-2 mb-3">
-        <p className="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest">{label}</p>
+        <p className="text-[11px] font-extrabold text-gray-500 uppercase tracking-widest">{label}</p>
         <div className={`w-8 h-8 shrink-0 rounded-xl border-2 border-ink shadow-cartoon-sm flex items-center justify-center ${accent}`}>{icon}</div>
       </div>
       <p className="text-xl md:text-2xl font-extrabold text-ink tabular-nums [overflow-wrap:anywhere]">{value}</p>
-      {sub && <p className="text-xs font-bold text-gray-400 mt-1">{sub}</p>}
+      {sub && <p className="text-xs font-bold text-gray-500 mt-1">{sub}</p>}
     </div>
   )
 }
@@ -69,7 +69,7 @@ export default function AdminReports() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-ink">Laporan Keuangan</h1>
-          <p className="text-sm font-semibold text-gray-400 mt-0.5">Uang masuk & refund {monthLabel}, dihitung dari tanggal bayar.</p>
+          <p className="text-sm font-semibold text-gray-500 mt-0.5">Uang masuk & refund {monthLabel}, dihitung dari tanggal bayar.</p>
         </div>
         <div className="flex gap-2">
           <MonthPicker value={month} max={THIS_MONTH} onChange={setMonth} className="w-48" />
@@ -117,12 +117,12 @@ export default function AdminReports() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-white rounded-3xl border-2 border-ink shadow-cartoon p-5">
               <p className="text-sm font-extrabold text-ink mb-3">Per Metode Bayar</p>
-              {data.by_method.length === 0 ? <p className="text-sm font-bold text-gray-300 py-4 text-center">Belum ada transaksi.</p> : (
+              {data.by_method.length === 0 ? <p className="text-sm font-bold text-gray-500 py-4 text-center">Belum ada transaksi.</p> : (
                 <ul className="divide-y-2 divide-surface-subtle">
                   {data.by_method.map((m) => (
                     <li key={m.method} className="flex items-center justify-between gap-3 py-2 text-sm">
                       <span className="font-extrabold text-ink">{METHOD_LABEL[m.method] ?? m.method}</span>
-                      <span className="text-gray-400 font-bold text-xs">{m.count}×</span>
+                      <span className="text-gray-500 font-bold text-xs">{m.count}×</span>
                       <span className="ml-auto font-extrabold text-ink tabular-nums">{formatIDR(m.total)}</span>
                     </li>
                   ))}
@@ -131,13 +131,13 @@ export default function AdminReports() {
             </div>
             <div className="bg-white rounded-3xl border-2 border-ink shadow-cartoon p-5">
               <p className="text-sm font-extrabold text-ink mb-3">Per Studio</p>
-              {data.by_studio.length === 0 ? <p className="text-sm font-bold text-gray-300 py-4 text-center">Belum ada transaksi.</p> : (
+              {data.by_studio.length === 0 ? <p className="text-sm font-bold text-gray-500 py-4 text-center">Belum ada transaksi.</p> : (
                 <ul className="divide-y-2 divide-surface-subtle">
                   {data.by_studio.map((st) => (
                     <li key={st.name} className="flex items-center gap-3 py-2 text-sm">
                       <span className="w-3 h-3 rounded-full border-2 border-ink shrink-0" style={{ background: st.color || '#7C3AED' }} />
                       <span className="font-extrabold text-ink truncate">{st.name}</span>
-                      <span className="text-gray-400 font-bold text-xs shrink-0">{st.count}×</span>
+                      <span className="text-gray-500 font-bold text-xs shrink-0">{st.count}×</span>
                       <span className="ml-auto font-extrabold text-ink tabular-nums shrink-0">{formatIDR(st.total)}</span>
                     </li>
                   ))}
@@ -149,12 +149,12 @@ export default function AdminReports() {
           <div className="bg-white rounded-3xl border-2 border-ink shadow-cartoon overflow-hidden">
             <div className="px-5 md:px-6 py-4 border-b-2 border-ink">
               <p className="text-sm font-extrabold text-ink">Rincian Harian</p>
-              <p className="text-xs font-semibold text-gray-400">Untuk dicocokkan dengan laporan Midtrans: unduh Excel untuk detail per Order ID (SELFSTUDIO-…).</p>
+              <p className="text-xs font-semibold text-gray-500">Untuk dicocokkan dengan laporan Midtrans: unduh Excel untuk detail per Order ID (SELFSTUDIO-…).</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-[10px] font-extrabold text-gray-400 uppercase tracking-widest bg-surface-muted">
+                  <tr className="text-left text-[10px] font-extrabold text-gray-500 uppercase tracking-widest bg-surface-muted">
                     <th className="px-5 py-3">Tanggal</th>
                     <th className="px-5 py-3 text-right">Online</th>
                     <th className="px-5 py-3 text-right">Tunai</th>
@@ -173,7 +173,7 @@ export default function AdminReports() {
                     </tr>
                   ))}
                   {data.daily.length === 0 && (
-                    <tr><td colSpan={5} className="px-5 py-10 text-center text-sm font-bold text-gray-300">Belum ada transaksi di {monthLabel}.</td></tr>
+                    <tr><td colSpan={5} className="px-5 py-10 text-center text-sm font-bold text-gray-500">Belum ada transaksi di {monthLabel}.</td></tr>
                   )}
                 </tbody>
               </table>

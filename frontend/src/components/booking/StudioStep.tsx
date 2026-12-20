@@ -160,7 +160,7 @@ export default function StudioStep({ onNext, initialValue }: Props) {
   return (
     <div>
       <h2 className="text-xl md:text-2xl font-extrabold text-ink mb-1">Pilih Studio 🏠</h2>
-      <p className="text-sm text-gray-400 font-semibold mb-2">Geser untuk lihat studio lain.</p>
+      <p className="text-sm text-gray-500 font-semibold mb-2">Geser untuk lihat studio lain.</p>
 
       {isLoading ? (
         <SkeletonCard className="h-80 w-56 mx-auto my-6" />
@@ -279,7 +279,7 @@ export default function StudioStep({ onNext, initialValue }: Props) {
                     <p className="font-extrabold text-ink truncate">{current.name}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="font-extrabold text-ink">{formatIDR(current.price)}<span className="text-[11px] font-bold text-gray-400"> / {current.type === 'photobox' ? 'sesi' : '30 menit'}</span></p>
+                    <p className="font-extrabold text-ink">{formatIDR(current.price)}<span className="text-[11px] font-bold text-gray-500"> / {current.type === 'photobox' ? 'sesi' : '30 menit'}</span></p>
                     {current.weekend_price && current.weekend_price !== current.price && (
                       <p className="text-[11px] font-bold text-amber-600">Weekend {formatIDR(current.weekend_price)}</p>
                     )}
@@ -292,7 +292,7 @@ export default function StudioStep({ onNext, initialValue }: Props) {
                       <span
                         key={f}
                         className="text-[10px] font-extrabold px-2.5 py-1 rounded-full border-2"
-                        style={{ background: current.color + '20', color: current.color, borderColor: current.color }}
+                        style={{ background: current.color + '20', color: '#1a1a2e', borderColor: current.color }}
                       >
                         {f}
                       </span>

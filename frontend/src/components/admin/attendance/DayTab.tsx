@@ -11,7 +11,7 @@ interface Day { date: string; today: string; closed: boolean; employees: (Person
 /** Who is in on one day. */
 export default function DayTab({ onAddStaff }: { onAddStaff: () => void }) {
   const [date, setDate] = useState('') // '' = today, as the server sees it
-  const [open, setOpen] = useState<(Person & DayRow) | null>(null)
+  const [openId, setOpenId] = useState<number | null>(null)
 
   const { data, isLoading, isError } = useQuery<Day>({
     queryKey: ['admin', 'attendance', 'day', date],
@@ -21,6 +21,7 @@ export default function DayTab({ onAddStaff }: { onAddStaff: () => void }) {
   })
 
   const people  = data?.employees ?? []
+  const open    = people.find((p) => p.id === openId) // always the latest data, so a new clock-in shows up by itself
   const came    = people.filter((p) => p.record?.clock_in).length
   const late    = people.filter((p) => (p.record?.late_minutes ?? 0) > 0).length
   const missing = people.filter((p) => p.state === 'late_missing' || p.state === 'absent').length
@@ -48,7 +49,7 @@ export default function DayTab({ onAddStaff }: { onAddStaff: () => void }) {
           <ul className="divide-y-2 divide-surface-subtle">
             {people.map((p) => (
               <li key={p.id}>
-                <button type="button" onClick={() => setOpen(p)} className="w-full text-left px-4 sm:px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-3 hover:bg-surface-subtle">
+                <button type="button" onClick={() => setOpenId(p.id)} className="w-full text-left px-4 sm:px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-3 hover:bg-surface-subtle">
                   <span className="flex-1 min-w-[140px]">
                     <span className="block text-base font-extrabold text-ink [overflow-wrap:anywhere]">{p.name}</span>
                     <span className="block text-xs font-bold text-gray-500">
@@ -73,6 +74,9 @@ export default function DayTab({ onAddStaff }: { onAddStaff: () => void }) {
                     {(p.record?.late_minutes ?? 0) > 0 && (
                       <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full border-2 whitespace-nowrap bg-amber-50 text-amber-700 border-amber-300">Telat {formatMinutes(p.record!.late_minutes)}</span>
                     )}
+                    {(p.record?.early_minutes ?? 0) > 0 && (
+                      <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full border-2 whitespace-nowrap bg-amber-50 text-amber-700 border-amber-300">Pulang cepat {formatMinutes(p.record!.early_minutes)}</span>
+                    )}
                     <StateBadge state={p.state} />
                   </span>
                 </button>
@@ -84,7 +88,7 @@ export default function DayTab({ onAddStaff }: { onAddStaff: () => void }) {
       {people.length > 0 && <p className="text-xs font-semibold text-gray-500 mt-3">Klik nama staff untuk melihat selfie, mengoreksi jam, atau mencatat izin dan sakit.</p>}
 
       <AnimatePresence>
-        {open && data && <RecordModal key={open.id} person={open} date={data.date} today={data.today} row={open} onClose={() => setOpen(null)} />}
+        {open && data && <RecordModal key={open.id} person={open} date={data.date} today={data.today} row={open} onClose={() => setOpenId(null)} />}
       </AnimatePresence>
     </div>
   )

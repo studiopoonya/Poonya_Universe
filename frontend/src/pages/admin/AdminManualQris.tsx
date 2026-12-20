@@ -8,7 +8,7 @@ import type { ManualCharge } from './AdminManualQrisCode'
 
 const MAX_AMOUNT = 10_000_000 // QRIS limit per payment (also checked by the server)
 const codeUrl = (orderId: string) => `/admin/qris/${encodeURIComponent(orderId)}`
-const inputCls = 'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-300 bg-white shadow-cartoon-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30'
+const inputCls = 'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-400 bg-white shadow-cartoon-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30'
 const labelCls = 'block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5'
 
 /**
@@ -58,7 +58,7 @@ export default function AdminManualQris() {
     <div className="space-y-6 max-w-2xl">
       <div>
         <h1 className="text-2xl font-extrabold text-ink">QRIS Manual</h1>
-        <p className="text-sm font-semibold text-gray-400 mt-0.5">Untuk pembayaran di luar booking. QR terbuka di tab baru, siap ditunjukkan ke customer.</p>
+        <p className="text-sm font-semibold text-gray-500 mt-0.5">Untuk pembayaran di luar booking. QR terbuka di tab baru, siap ditunjukkan ke customer.</p>
       </div>
 
       <form
@@ -68,7 +68,7 @@ export default function AdminManualQris() {
         <div>
           <label htmlFor="mq-amount" className={labelCls}>Nominal</label>
           <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-gray-400">Rp</span>
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-gray-500">Rp</span>
             <input
               id="mq-amount" inputMode="numeric" autoComplete="off" placeholder="0" value={value ? value.toLocaleString('id-ID') : ''}
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 9))}
@@ -80,7 +80,7 @@ export default function AdminManualQris() {
         <div>
           <label htmlFor="mq-note" className={labelCls}>Untuk apa?</label>
           <input id="mq-note" autoComplete="off" maxLength={150} value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} placeholder="Mis. Beli frame 4R" />
-          <p className="text-xs font-semibold text-gray-400 mt-1.5">Keterangan ini ikut terlihat customer di layar QR.</p>
+          <p className="text-xs font-semibold text-gray-500 mt-1.5">Keterangan ini ikut terlihat customer di layar QR.</p>
         </div>
         <button
           type="submit" disabled={create.isPending || !value || tooMuch || !note.trim()}

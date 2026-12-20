@@ -78,7 +78,7 @@ export default function PaymentTestCard({ gatewayLabel }: { gatewayLabel: string
         </div>
         <div>
           <p className="font-extrabold text-ink">Tes Pembayaran</p>
-          <p className="text-xs font-semibold text-gray-400">
+          <p className="text-xs font-semibold text-gray-500">
             Buat tagihan kecil lewat <strong>{gatewayLabel}</strong> (pengaturan yang sudah disimpan), lalu scan QRIS-nya untuk memastikan pembayaran berjalan.
           </p>
         </div>
@@ -87,7 +87,7 @@ export default function PaymentTestCard({ gatewayLabel }: { gatewayLabel: string
       {!charge || status?.status === 'failed' ? (
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative sm:w-40">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-extrabold text-gray-400">Rp</span>
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-extrabold text-gray-500">Rp</span>
             <input
               inputMode="numeric" value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
@@ -138,7 +138,7 @@ export default function PaymentTestCard({ gatewayLabel }: { gatewayLabel: string
               )}
             </>
           )}
-          <p className="text-[10px] font-mono text-gray-400 mt-2">{charge.order_id}</p>
+          <p className="text-[10px] font-mono text-gray-500 mt-2">{charge.order_id}</p>
           {status?.status === 'paid' && (
             <button onClick={() => setCharge(null)} className="mt-2 inline-flex items-center gap-1.5 text-xs font-extrabold text-gray-500">
               <RotateCcw className="w-3.5 h-3.5" /> Tes lagi
@@ -147,7 +147,7 @@ export default function PaymentTestCard({ gatewayLabel }: { gatewayLabel: string
         </div>
       )}
 
-      <p className="text-[11px] font-semibold text-gray-400 mt-3">
+      <p className="text-[11px] font-semibold text-gray-500 mt-3">
         Di mode Production uang tes masuk sungguhan ke akun merchant. Sebagian metode punya minimum nominal — kalau ditolak, pesan dari gateway akan muncul di sini.
       </p>
     </div>

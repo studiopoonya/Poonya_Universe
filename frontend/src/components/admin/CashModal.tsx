@@ -51,7 +51,7 @@ export default function CashModal({
             </div>
             <div>
               <p className="font-extrabold text-ink text-base">Hitung Kembalian</p>
-              <p className="text-xs font-semibold text-gray-400">
+              <p className="text-xs font-semibold text-gray-500">
                 Tagihan: <span className="text-ink font-extrabold">{formatIDR(price)}</span>
               </p>
               {subtitle && <p className="text-xs font-semibold text-gray-500 mt-0.5">{subtitle}</p>}
@@ -66,7 +66,7 @@ export default function CashModal({
               Uang dari Customer
             </label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-gray-400">Rp</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-gray-500">Rp</span>
               <input
                 autoFocus
                 type="text"
@@ -81,7 +81,7 @@ export default function CashModal({
 
           {/* quick amounts */}
           <div>
-            <p className="text-[10px] font-extrabold text-gray-400 uppercase tracking-wider mb-2">Nominal Cepat</p>
+            <p className="text-[10px] font-extrabold text-gray-500 uppercase tracking-wider mb-2">Nominal Cepat</p>
             <div className="grid grid-cols-4 gap-2">
               {[50_000, 100_000, 150_000, 200_000].map((n) => (
                 <button
@@ -110,7 +110,7 @@ export default function CashModal({
             <div className="flex items-center justify-between">
               <span className="text-sm font-extrabold text-gray-600">Kembalian</span>
               <span className={`text-2xl font-extrabold ${
-                uang === 0 ? 'text-gray-300' :
+                uang === 0 ? 'text-gray-500' :
                 cukup      ? 'text-green-600' : 'text-red-500'
               }`}>
                 {uang === 0 ? '—' : cukup ? formatIDR(kembalian) : `Kurang ${formatIDR(Math.abs(kembalian))}`}

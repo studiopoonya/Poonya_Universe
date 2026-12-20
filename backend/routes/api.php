@@ -174,6 +174,10 @@ Route::middleware(['auth:sanctum', 'admin.only'])
         Route::put('mail-settings',       [Admin\MailSettingController::class, 'update']);
         Route::post('mail-settings/test', [Admin\MailSettingController::class, 'test'])->middleware('throttle:6,1');
 
+        Route::get('review',       [Admin\ReviewController::class, 'index']);
+        Route::put('review',       [Admin\ReviewController::class, 'update']);
+        Route::post('review/test', [Admin\ReviewController::class, 'test'])->middleware('throttle:6,1');
+
         // Controller type-hints `User $user`, so bind {user} — with the default {account} it got an empty model
         Route::patch('accounts/{user}/reset-two-factor', [Admin\AccountController::class, 'resetTwoFactor']);
         Route::apiResource('accounts', Admin\AccountController::class)->except(['show'])->parameters(['accounts' => 'user']);

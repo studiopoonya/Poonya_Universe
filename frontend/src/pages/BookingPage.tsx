@@ -92,7 +92,7 @@ export default function BookingPage() {
         </motion.h1>
         <motion.p
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.16 }}
-          className="hidden md:block text-sm text-gray-400 font-semibold mt-2"
+          className="hidden md:block text-sm text-gray-500 font-semibold mt-2"
         >
           Booth pribadi · Pencahayaan pro · Hasil instan ✨
         </motion.p>

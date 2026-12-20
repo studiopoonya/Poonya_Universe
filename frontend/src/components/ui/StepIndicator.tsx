@@ -24,7 +24,7 @@ export default function StepIndicator({ steps, current }: Props) {
                   border-2 border-ink transition-colors duration-200
                   ${active ? 'bg-brand-500 text-white shadow-cartoon-sm' : ''}
                   ${done   ? 'bg-amber-400 text-ink shadow-cartoon-sm' : ''}
-                  ${!active && !done ? 'bg-white text-gray-400' : ''}
+                  ${!active && !done ? 'bg-white text-gray-500' : ''}
                 `}
               >
                 {done ? (
@@ -38,7 +38,7 @@ export default function StepIndicator({ steps, current }: Props) {
                 ) : i + 1}
               </motion.div>
               <span className={`text-[10px] font-bold hidden sm:block whitespace-nowrap
-                ${active ? 'text-brand-500' : done ? 'text-amber-500' : 'text-gray-400'}`}>
+                ${active ? 'text-brand-500' : done ? 'text-amber-500' : 'text-gray-500'}`}>
                 {label}
               </span>
             </div>

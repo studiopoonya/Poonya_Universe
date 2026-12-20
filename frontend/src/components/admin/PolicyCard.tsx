@@ -61,30 +61,33 @@ export default function PolicyCard() {
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-extrabold text-ink">Kebijakan Pembatalan & Refund</p>
-          <p className="text-xs font-semibold text-gray-400">Ditampilkan saat booking, di invoice, email, dan Cek Booking. Refund dihitung otomatis.</p>
+          <p className="text-xs font-semibold text-gray-500">Ditampilkan saat booking, di invoice, email, dan Cek Booking. Refund dihitung otomatis.</p>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-subtle px-4 py-3">
         <div>
           <p className="text-sm font-extrabold text-ink">Customer bisa batalkan sendiri</p>
-          <p className="text-xs font-semibold text-gray-400">Lewat menu Cek Booking. Kalau mati, hanya admin yang bisa membatalkan.</p>
+          <p className="text-xs font-semibold text-gray-500">Lewat menu Cek Booking. Kalau mati, hanya admin yang bisa membatalkan.</p>
         </div>
         <Toggle on={f.customer_cancel} onClick={() => set('customer_cancel', !f.customer_cancel)} label="Customer bisa batalkan" />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <label className="block">
-          <span className="block text-[11px] font-extrabold text-gray-500 uppercase tracking-wider mb-1">Refund 100% jika ≥ (jam)</span>
+          <span className="block text-sm font-extrabold text-ink mb-1">Refund penuh</span>
           <input type="number" min={0} max={720} value={f.full_hours} onChange={(e) => set('full_hours', e.target.value)} className={inputCls} />
+          <span className="block text-xs font-semibold text-gray-500 mt-1">Batal paling lambat sekian jam sebelum sesi</span>
         </label>
         <label className="block">
-          <span className="block text-[11px] font-extrabold text-gray-500 uppercase tracking-wider mb-1">Refund sebagian jika ≥ (jam)</span>
+          <span className="block text-sm font-extrabold text-ink mb-1">Refund sebagian</span>
           <input type="number" min={0} max={720} value={f.partial_hours} onChange={(e) => set('partial_hours', e.target.value)} className={inputCls} />
+          <span className="block text-xs font-semibold text-gray-500 mt-1">Batal paling lambat sekian jam sebelum sesi</span>
         </label>
         <label className="block">
-          <span className="block text-[11px] font-extrabold text-gray-500 uppercase tracking-wider mb-1">Besar refund sebagian (%)</span>
+          <span className="block text-sm font-extrabold text-ink mb-1">Besar refund sebagian</span>
           <input type="number" min={0} max={100} value={f.partial_percent} onChange={(e) => set('partial_percent', e.target.value)} className={inputCls} />
+          <span className="block text-xs font-semibold text-gray-500 mt-1">Persen dari harga yang dibayar</span>
         </label>
       </div>
       {data?.cancellation_summary && (
@@ -96,7 +99,7 @@ export default function PolicyCard() {
       <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-subtle px-4 py-3">
         <div>
           <p className="text-sm font-extrabold text-ink">Email kalau ada error di server</p>
-          <p className="text-xs font-semibold text-gray-400">Dikirim ke email notifikasi admin, maksimal sekali per jam untuk error yang sama.</p>
+          <p className="text-xs font-semibold text-gray-500">Dikirim ke email notifikasi admin, maksimal sekali per jam untuk error yang sama.</p>
         </div>
         <Toggle on={f.error_alerts} onClick={() => set('error_alerts', !f.error_alerts)} label="Email error server" />
       </div>

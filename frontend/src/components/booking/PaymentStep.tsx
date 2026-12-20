@@ -25,7 +25,7 @@ interface Props {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between items-start gap-4 py-2.5 border-b border-surface-subtle last:border-0">
-      <span className="text-sm text-gray-400 shrink-0">{label}</span>
+      <span className="text-sm text-gray-500 shrink-0">{label}</span>
       <span className="text-sm font-semibold text-gray-900 text-right min-w-0 [overflow-wrap:anywhere]">{value}</span>
     </div>
   )
@@ -142,7 +142,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
 
         <div className="mt-5 space-y-2">
           <PrimaryButton loading={loading} onClick={secureNow}>🔒 Amankan Sekarang via QRIS</PrimaryButton>
-          <p className="text-xs text-gray-400">Atau tutup halaman ini — detail reservasi sudah dikirim ke email kamu.</p>
+          <p className="text-xs text-gray-500">Atau tutup halaman ini — detail reservasi sudah dikirim ke email kamu.</p>
         </div>
       </motion.div>
     )
@@ -157,7 +157,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
           {expired ? '⌛' : '❌'}
         </div>
         <h2 className="text-xl font-extrabold text-ink mb-1">{expired ? 'Waktu Pembayaran Habis' : 'Pembayaran Gagal'}</h2>
-        <p className="text-sm text-gray-400 font-semibold mb-6">
+        <p className="text-sm text-gray-500 font-semibold mb-6">
           {expired ? 'Booking kamu kadaluarsa dan slot sudah dilepas.' : 'Pembayaran dibatalkan atau ditolak.'} Silakan pilih jadwal lagi.
         </p>
         <PrimaryButton onClick={onRestart}>Pilih Jadwal Lagi</PrimaryButton>
@@ -170,7 +170,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
     return (
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="py-2">
         <h2 className="text-xl font-extrabold text-ink text-center mb-1">Scan untuk Bayar</h2>
-        <p className="text-xs text-gray-400 font-semibold text-center mb-4">
+        <p className="text-xs text-gray-500 font-semibold text-center mb-4">
           {studio?.name}{booking.time ? ` · ${booking.time} WIB` : ''} · <span className="font-mono">{bookingResult.order_id}</span>
         </p>
         <QrisPanel
@@ -198,9 +198,9 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
           </svg>
         </div>
         <h2 className="text-xl font-bold text-gray-900 mb-1">Booking Dikonfirmasi!</h2>
-        <p className="text-sm text-gray-400 mb-2">Cek email kamu untuk detail lengkap.</p>
+        <p className="text-sm text-gray-500 mb-2">Cek email kamu untuk detail lengkap.</p>
         <p className="text-sm font-extrabold text-ink font-mono">{bookingResult?.order_id}</p>
-        <p className="text-xs text-gray-400 mt-1">Simpan Order ID ini untuk cek atau ubah jadwal di menu Cek Booking.</p>
+        <p className="text-xs text-gray-500 mt-1">Simpan Order ID ini untuk cek atau ubah jadwal di menu Cek Booking.</p>
         {bookingResult && (
           <button
             type="button"
@@ -218,7 +218,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
   return (
     <div>
       <h2 className="text-xl font-bold text-gray-900 mb-1">Ringkasan Pembayaran</h2>
-      <p className="text-sm text-gray-400 mb-6">Periksa detail booking sebelum membayar.</p>
+      <p className="text-sm text-gray-500 mb-6">Periksa detail booking sebelum membayar.</p>
 
       <div className="bg-surface-subtle rounded-2xl px-4 py-2 md:p-5 mb-5">
         <Row label="Studio"  value={studio?.name ?? '—'} />
@@ -238,7 +238,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
       {/* Add-ons */}
       {!bookingResult && !!offered.length && (
         <div className="mb-5">
-          <p className="text-[11px] font-extrabold text-gray-400 uppercase tracking-wider mb-2">Tambahan (opsional)</p>
+          <p className="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider mb-2">Tambahan (opsional)</p>
           <div className="space-y-2">
             {offered.map((a) => {
               const qty = addons[a.id] ?? 0
@@ -246,7 +246,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
                 <div key={a.id} className={`flex items-center gap-3 rounded-2xl border-2 p-3 transition-colors ${qty ? 'border-brand-500 bg-brand-50' : 'border-ink/15 bg-white'}`}>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-extrabold text-ink">{a.name}</p>
-                    {a.description && <p className="text-xs font-semibold text-gray-400">{a.description}</p>}
+                    {a.description && <p className="text-xs font-semibold text-gray-500">{a.description}</p>}
                     <p className="text-xs font-bold text-brand-600 mt-0.5">+{formatIDR(a.price)}{a.max_qty > 1 ? ' / pcs' : ''}</p>
                   </div>
                   {a.max_qty > 1 ? (
@@ -280,7 +280,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
               onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
               placeholder={extras?.referral ? 'Kode promo / referral teman' : 'Kode promo (opsional)'}
               autoCapitalize="characters"
-              className="flex-1 min-w-0 px-4 py-3 rounded-xl bg-surface-subtle border border-transparent text-base md:text-sm font-semibold text-gray-900 placeholder:text-gray-300 focus:outline-none focus:border-brand-500 focus:bg-white uppercase placeholder:normal-case"
+              className="flex-1 min-w-0 px-4 py-3 rounded-xl bg-white border-2 border-ink text-base md:text-sm font-semibold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 uppercase placeholder:normal-case"
             />
             <button
               type="button"
@@ -295,7 +295,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
           {quote?.promo && (
             <p className="text-green-600 text-xs font-bold mt-1.5">
               ✓ {quote.promo.code}: {quote.promo.label}{' '}
-              <button type="button" className="underline text-gray-400 ml-1" onClick={() => { setPromoCode(''); setPromoInput('') }}>hapus</button>
+              <button type="button" className="underline text-gray-500 ml-1" onClick={() => { setPromoCode(''); setPromoInput('') }}>hapus</button>
             </p>
           )}
         </div>
@@ -306,7 +306,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
           <div className="flex items-center justify-between gap-3 text-sm text-gray-500">
             <span>
               Harga{quote.is_weekend ? ' weekend' : ''}
-              {quote.sessions > 1 && <span className="text-gray-400"> ({quote.sessions} × {formatIDR(quote.per_session)})</span>}
+              {quote.sessions > 1 && <span className="text-gray-500"> ({quote.sessions} × {formatIDR(quote.per_session)})</span>}
             </span>
             <span className="shrink-0">{formatIDR(quote.base_price)}</span>
           </div>
@@ -319,7 +319,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
         )}
         {quote?.addons.map((a) => (
           <div key={a.addon_id} className="flex items-center justify-between gap-3 text-sm text-gray-500">
-            <span className="min-w-0">{a.name}{a.qty > 1 && <span className="text-gray-400"> ×{a.qty}</span>}</span>
+            <span className="min-w-0">{a.name}{a.qty > 1 && <span className="text-gray-500"> ×{a.qty}</span>}</span>
             <span className="shrink-0">{formatIDR(a.total)}</span>
           </div>
         ))}
@@ -332,7 +332,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
       {/* Payment method: online locks the slot now; pay-at-studio does not */}
       {!bookingResult && quote && quote.total > 0 && (
         <div className="mb-4 mt-4 md:mt-0">
-          <p className="text-[11px] font-extrabold text-gray-400 uppercase tracking-wider mb-2">Metode Pembayaran</p>
+          <p className="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider mb-2">Metode Pembayaran</p>
           <div className="space-y-2">
             <button
               type="button" onClick={() => setMethod('online')}
@@ -362,7 +362,7 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
                 <span className={`w-5 h-5 shrink-0 rounded-full border-2 ${method === 'onsite' ? 'border-amber-500 bg-amber-500 ring-2 ring-white ring-inset' : 'border-gray-300'}`} />
                 <div className="min-w-0">
                   <p className="text-sm font-extrabold text-ink">💵 Bayar di Studio (Cash)</p>
-                  <p className="text-xs font-semibold text-gray-400 mt-0.5">Jadwal belum terkunci — bisa diambil orang lain yang bayar online lebih dulu</p>
+                  <p className="text-xs font-semibold text-gray-500 mt-0.5">Jadwal belum terkunci — bisa diambil orang lain yang bayar online lebih dulu</p>
                 </div>
               </div>
             </button>
@@ -376,13 +376,13 @@ export default function PaymentStep({ booking, onBack, onRestart }: Props) {
       )}
 
       {!bookingResult && extras?.cancellation_policy && (
-        <p className="text-[11px] font-semibold text-gray-400 leading-relaxed mb-4">
+        <p className="text-[11px] font-semibold text-gray-500 leading-relaxed mb-4">
           <span className="font-extrabold text-gray-500">Kebijakan pembatalan:</span> {extras.cancellation_policy} Batalkan lewat menu Cek Booking.
         </p>
       )}
 
       {bookingResult && statusData?.status === 'pending' && (
-        <p className="text-center text-xs text-gray-400 mb-3 animate-pulse">
+        <p className="text-center text-xs text-gray-500 mb-3 animate-pulse">
           Menunggu konfirmasi pembayaran…
         </p>
       )}

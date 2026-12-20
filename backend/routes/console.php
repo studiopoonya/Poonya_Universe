@@ -20,6 +20,9 @@ Schedule::command('slots:generate 30')->dailyAt('00:10')->name('generate-slots')
 // Day-before reminder email to customers (confirmed + pay-at-studio)
 Schedule::command('bookings:remind')->dailyAt('09:00')->name('booking-reminders');
 
+// Day-after thank-you with a Google review link (only when turned on in Admin → Review Bisnis)
+Schedule::command('bookings:ask-review')->dailyAt('10:00')->name('review-requests');
+
 // Clean out expired admin login tokens
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->name('prune-tokens');
 

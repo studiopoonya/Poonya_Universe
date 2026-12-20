@@ -75,7 +75,7 @@ export default function LoginPage() {
             <ShieldCheck className="w-8 h-8 text-white" strokeWidth={2.5} />
           </motion.div>
           <h1 className="text-3xl font-extrabold text-ink">Admin Login</h1>
-          <p className="text-sm font-semibold text-gray-400 mt-1">Poonya Studio</p>
+          <p className="text-sm font-semibold text-gray-500 mt-1">Poonya Studio</p>
         </div>
 
         <div className="bg-white rounded-3xl border-2 border-ink shadow-cartoon-xl p-8">
@@ -91,9 +91,9 @@ export default function LoginPage() {
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="123456"
-                  className="w-full px-4 py-3 rounded-2xl border-2 border-ink text-lg tracking-[0.3em] text-center font-extrabold text-ink placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm"
+                  className="w-full px-4 py-3 rounded-2xl border-2 border-ink text-lg tracking-[0.3em] text-center font-extrabold text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm"
                 />
-                <p className="text-xs font-semibold text-gray-400 mt-2">
+                <p className="text-xs font-semibold text-gray-500 mt-2">
                   Masukkan 6 angka dari aplikasi authenticator, atau salah satu kode pemulihan.
                 </p>
                 <button type="button" onClick={() => { setChallenge(null); setCode('') }} className="text-xs font-bold text-brand-500 mt-2">
@@ -111,7 +111,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@poonya.studio"
-                className="w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm transition-all"
+                className="w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm transition-all"
               />
             </div>
             <div>
@@ -124,7 +124,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm transition-all"
+                className="w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm transition-all"
               />
             </div>
             </>)}

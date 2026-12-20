@@ -31,7 +31,7 @@ const btn = 'min-w-9 h-9 px-2 rounded-xl border-2 text-sm font-extrabold transit
 export default function Pagination({ page, lastPage, total, from, to, perPage, onPage, onPerPage, noun = 'booking' }: Props) {
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-5">
-      <p className="text-xs font-bold text-gray-400 order-2 sm:order-1">
+      <p className="text-xs font-bold text-gray-500 order-2 sm:order-1">
         {total === 0 ? 'Tidak ada data' : <>Menampilkan <span className="text-ink">{from}–{to}</span> dari <span className="text-ink">{total}</span> {noun}</>}
       </p>
 
@@ -42,7 +42,7 @@ export default function Pagination({ page, lastPage, total, from, to, perPage, o
         >‹</button>
         {pageList(page, Math.max(1, lastPage)).map((p, i) =>
           p === '…' ? (
-            <span key={`gap-${i}`} className="px-1 text-sm font-extrabold text-gray-300">…</span>
+            <span key={`gap-${i}`} className="px-1 text-sm font-extrabold text-gray-500">…</span>
           ) : (
             <button
               key={p} type="button" aria-current={p === page ? 'page' : undefined} onClick={() => onPage(p)}
@@ -57,7 +57,7 @@ export default function Pagination({ page, lastPage, total, from, to, perPage, o
       </div>
 
       {onPerPage && (
-        <label className="flex items-center gap-2 text-xs font-bold text-gray-400 order-3">
+        <label className="flex items-center gap-2 text-xs font-bold text-gray-500 order-3">
           Per halaman
           <Select
             size="sm" className="w-20" ariaLabel="Jumlah per halaman"

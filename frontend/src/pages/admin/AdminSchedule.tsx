@@ -5,6 +5,7 @@ import { id as idLocale } from 'date-fns/locale'
 import { Clock, CalendarOff, Lock, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '@/lib/axios'
+import { confirmDialog } from '@/components/ui/ConfirmDialog'
 import type { Studio } from '@/types'
 import DatePicker from '@/components/ui/DatePicker'
 import Select from '@/components/ui/Select'
@@ -26,7 +27,7 @@ function SectionTitle({ icon, title, desc }: { icon: React.ReactNode; title: str
       <div className="w-10 h-10 shrink-0 rounded-2xl bg-brand-500 border-2 border-ink shadow-cartoon-sm flex items-center justify-center text-white">{icon}</div>
       <div>
         <p className="font-extrabold text-ink">{title}</p>
-        <p className="text-xs font-semibold text-gray-400">{desc}</p>
+        <p className="text-xs font-semibold text-gray-500">{desc}</p>
       </div>
     </div>
   )
@@ -64,11 +65,11 @@ function HoursCard({ initial }: { initial: Hour[] }) {
               {h.is_open ? (
                 <div className="flex items-center gap-2">
                   <input type="time" step={1800} value={h.open_time} onChange={(e) => set(wd, { open_time: e.target.value })} className={inputCls} />
-                  <span className="text-gray-400 font-bold">–</span>
+                  <span className="text-gray-500 font-bold">–</span>
                   <input type="time" step={1800} value={h.close_time} onChange={(e) => set(wd, { close_time: e.target.value })} className={inputCls} />
                 </div>
               ) : (
-                <span className="text-xs font-extrabold text-gray-400 uppercase">Tutup</span>
+                <span className="text-xs font-extrabold text-gray-500 uppercase">Tutup</span>
               )}
             </div>
           )
@@ -106,17 +107,17 @@ function ClosedDatesCard({ dates }: { dates: ClosedDate[] }) {
         <button type="submit" disabled={add.isPending || !date} className={btnPrimary}>Tambah</button>
       </form>
       {dates.length === 0 ? (
-        <p className="text-sm font-bold text-gray-300">Belum ada hari libur ke depan.</p>
+        <p className="text-sm font-bold text-gray-500">Belum ada hari libur ke depan.</p>
       ) : (
         <div className="divide-y-2 divide-surface-subtle">
           {dates.map((d) => (
             <div key={d.id} className="flex items-center justify-between gap-3 py-2.5">
               <div className="min-w-0">
                 <p className="text-sm font-extrabold text-ink">{format(parseISO(d.date), 'EEEE, d MMMM yyyy', { locale: idLocale })}</p>
-                {d.reason && <p className="text-xs font-semibold text-gray-400 truncate">{d.reason}</p>}
+                {d.reason && <p className="text-xs font-semibold text-gray-500 truncate">{d.reason}</p>}
               </div>
               <button
-                onClick={() => { if (confirm('Buka kembali tanggal ini?')) remove.mutate(d.id) }}
+                onClick={async () => { if (await confirmDialog({ title: `Buka lagi ${format(parseISO(d.date), 'd MMMM yyyy', { locale: idLocale })}?`, text: 'Customer bisa booking di tanggal ini lagi.', action: 'Buka tanggal' })) remove.mutate(d.id) }}
                 className="shrink-0 text-red-500 border-2 border-red-300 bg-red-50 rounded-xl p-1.5"
                 aria-label="Hapus"
               >
@@ -186,7 +187,7 @@ function SlotBlockCard() {
       {isLoading ? (
         <div className="h-24 rounded-2xl bg-surface-subtle animate-pulse" />
       ) : slots.length === 0 ? (
-        <p className="text-sm font-bold text-gray-300">Tidak ada slot (tutup / hari libur).</p>
+        <p className="text-sm font-bold text-gray-500">Tidak ada slot (tutup / hari libur).</p>
       ) : (
         <>
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
@@ -204,7 +205,7 @@ function SlotBlockCard() {
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap gap-3 mt-3 text-[11px] font-bold text-gray-400">
+          <div className="flex flex-wrap gap-3 mt-3 text-[11px] font-bold text-gray-500">
             {[
               ['bg-white border-ink', 'Tersedia — klik untuk blokir'],
               ['bg-gray-200 border-gray-400', 'Diblokir — klik untuk buka'],
@@ -232,7 +233,7 @@ export default function AdminSchedule() {
     <div className="space-y-5 max-w-3xl">
       <div>
         <h1 className="text-2xl font-extrabold text-ink">Jadwal</h1>
-        <p className="text-sm font-semibold text-gray-400 mt-0.5">Atur jam buka, hari libur, dan slot yang diblokir.</p>
+        <p className="text-sm font-semibold text-gray-500 mt-0.5">Atur jam buka, hari libur, dan slot yang diblokir.</p>
       </div>
       {isLoading || !data ? (
         <div className="h-64 rounded-3xl bg-surface-subtle animate-pulse border-2 border-ink" />

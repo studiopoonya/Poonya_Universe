@@ -46,14 +46,14 @@ export default function BookingSuccessPage() {
         className="w-full max-w-md bg-white rounded-3xl border-2 border-ink shadow-cartoon-lg p-6 md:p-8 text-center"
       >
         {isLoading && (
-          <p className="py-10 text-sm font-bold text-gray-400 animate-pulse">Mengecek status booking…</p>
+          <p className="py-10 text-sm font-bold text-gray-500 animate-pulse">Mengecek status booking…</p>
         )}
 
         {(!orderId || isError) && (
           <>
             <div className="text-5xl mb-3">🤔</div>
             <h1 className="text-xl font-extrabold text-ink mb-1">Booking tidak ditemukan</h1>
-            <p className="text-sm text-gray-400 font-semibold mb-6">Link ini tidak valid atau sudah kadaluarsa.</p>
+            <p className="text-sm text-gray-500 font-semibold mb-6">Link ini tidak valid atau sudah kadaluarsa.</p>
           </>
         )}
 
@@ -75,7 +75,7 @@ export default function BookingSuccessPage() {
                 ['Order ID', data.order_id],
               ].map(([label, value]) => value && (
                 <div key={label} className="flex justify-between items-start gap-4 py-2.5 border-b border-white last:border-0">
-                  <span className="text-sm text-gray-400 shrink-0">{label}</span>
+                  <span className="text-sm text-gray-500 shrink-0">{label}</span>
                   <span className="text-sm font-semibold text-gray-900 text-right min-w-0 [overflow-wrap:anywhere]">{value}</span>
                 </div>
               ))}

@@ -95,7 +95,7 @@ export default function HomePage() {
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="mt-3 md:mt-4 text-xs font-bold text-gray-400"
+              className="mt-3 md:mt-4 text-xs font-bold text-gray-500"
             >
               🌟 {sessions} sesi foto sudah dibooking minggu ini
             </motion.p>

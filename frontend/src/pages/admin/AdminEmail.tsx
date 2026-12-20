@@ -39,13 +39,13 @@ function Field({ label, hint, children }: { label: string; hint?: React.ReactNod
     <div>
       <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">{label}</label>
       {children}
-      {hint && <p className="text-xs font-semibold text-gray-400 mt-1.5">{hint}</p>}
+      {hint && <p className="text-xs font-semibold text-gray-500 mt-1.5">{hint}</p>}
     </div>
   )
 }
 
 const inputCls =
-  'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm transition-all'
+  'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm transition-all'
 
 export default function AdminEmail() {
   const qc = useQueryClient()
@@ -93,7 +93,7 @@ export default function AdminEmail() {
     <div className="max-w-xl">
       <div className="mb-6">
         <h1 className="text-2xl font-extrabold text-ink">Email Pengirim</h1>
-        <p className="text-sm font-semibold text-gray-400 mt-0.5">
+        <p className="text-sm font-semibold text-gray-500 mt-0.5">
           Semua email ke customer (konfirmasi booking, dll.) dikirim dari akun ini.
         </p>
       </div>
@@ -105,7 +105,7 @@ export default function AdminEmail() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-extrabold text-ink">Akun SMTP</p>
-            <p className="text-xs font-semibold text-gray-400 truncate">
+            <p className="text-xs font-semibold text-gray-500 truncate">
               {fromPanel ? `Aktif: ${saved?.mail_from_address}`
                 : fromEnv ? `Aktif dari .env server: ${saved?.env_smtp?.from}`
                 : 'Belum diatur — email belum terkirim ke customer'}
@@ -197,7 +197,7 @@ export default function AdminEmail() {
                   placeholder={saved?.has_password ? '•••••••• (tersimpan)' : 'Password / App Password'}
                   autoComplete="new-password"
                 />
-                <button type="button" onClick={() => setShowPass((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-ink">
+                <button type="button" onClick={() => setShowPass((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-ink">
                   {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
@@ -213,7 +213,7 @@ export default function AdminEmail() {
           </div>
           <div className="min-w-0">
             <p className="font-extrabold text-ink">Notifikasi Booking Masuk</p>
-            <p className="text-xs font-semibold text-gray-400">Email ke studio setiap ada booking baru, reservasi bayar di studio, atau jadwal diubah.</p>
+            <p className="text-xs font-semibold text-gray-500">Email ke studio setiap ada booking baru, reservasi bayar di studio, atau jadwal diubah.</p>
           </div>
         </div>
         <Field label="Kirim ke" hint="Pisahkan dengan koma untuk lebih dari satu. Kosongkan = dikirim ke semua akun admin.">
@@ -222,7 +222,7 @@ export default function AdminEmail() {
             className={inputCls} placeholder="studiopoonya@gmail.com" inputMode="email" autoComplete="off"
           />
         </Field>
-        <p className="text-xs font-semibold text-gray-400 mt-3">
+        <p className="text-xs font-semibold text-gray-500 mt-3">
           Customer juga otomatis dapat email pengingat <strong>H-1</strong> (jam 09.00) sebelum jadwal fotonya.
         </p>
       </div>
@@ -239,7 +239,7 @@ export default function AdminEmail() {
       {/* Test */}
       <div className="bg-white rounded-3xl border-2 border-ink shadow-cartoon p-6">
         <p className="font-extrabold text-ink mb-1">Kirim Email Tes</p>
-        <p className="text-xs font-semibold text-gray-400 mb-4">Simpan dulu, lalu kirim tes untuk memastikan email bisa terkirim.</p>
+        <p className="text-xs font-semibold text-gray-500 mb-4">Simpan dulu, lalu kirim tes untuk memastikan email bisa terkirim.</p>
         <div className="flex flex-col sm:flex-row gap-3">
           <input type="email" value={testTo} onChange={(e) => setTestTo(e.target.value)} className={inputCls} placeholder="email-kamu@gmail.com" />
           <button

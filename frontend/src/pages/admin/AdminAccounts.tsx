@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Pencil, Trash2, ShieldCheck, User, X, Eye, EyeOff } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '@/lib/axios'
+import { confirmDialog } from '@/components/ui/ConfirmDialog'
 import { format } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
 
@@ -22,13 +23,13 @@ interface Account {
 // ─── constants ────────────────────────────────────────────────────────────────
 
 const PAGE_PERMS = [
-  { key: 'bookings', label: 'Bookings' },
+  { key: 'bookings', label: 'Booking' },
   { key: 'studios',  label: 'Studio, Jadwal & Add-on' },
   { key: 'promos',   label: 'Promo & Referral' },
   { key: 'manual_qris', label: 'QRIS Manual' },
   { key: 'transactions', label: 'Transaksi' },
-  { key: 'reports',  label: 'Laporan Keuangan' },
-  { key: 'settings', label: 'Settings' },
+  { key: 'reports',  label: 'Laporan Keuangan & pendapatan' },
+  { key: 'settings', label: 'Pengaturan' },
 ]
 
 // ─── modal ────────────────────────────────────────────────────────────────────
@@ -104,7 +105,7 @@ function AccountModal({
   }
 
   const inputClass =
-    'w-full px-4 py-2.5 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm transition-all'
+    'w-full px-4 py-2.5 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm transition-all'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 backdrop-blur-sm">
@@ -157,7 +158,7 @@ function AccountModal({
           {/* password */}
           <div>
             <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">
-              Password {isEdit && <span className="text-gray-300 normal-case font-semibold">(kosongkan jika tidak diubah)</span>}
+              Password {isEdit && <span className="text-gray-500 normal-case font-semibold">(kosongkan jika tidak diubah)</span>}
             </label>
             <div className="relative">
               <input
@@ -170,7 +171,7 @@ function AccountModal({
               <button
                 type="button"
                 onClick={() => setShowPass(s => !s)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-500 transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-500 transition-colors"
               >
                 {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -221,7 +222,7 @@ function AccountModal({
                         className={`flex items-center gap-2 px-3 py-2 rounded-xl border-2 text-sm font-extrabold transition-all duration-100 ${
                           checked
                             ? 'border-brand-500 bg-brand-50 text-brand-500'
-                            : 'border-ink bg-white text-gray-400 hover:border-brand-300'
+                            : 'border-ink bg-white text-gray-500 hover:border-brand-300'
                         }`}
                       >
                         <div className={`w-4 h-4 rounded-md border-2 flex items-center justify-center transition-colors ${
@@ -236,7 +237,7 @@ function AccountModal({
                     )
                   })}
                 </div>
-                <p className="text-[10px] font-bold text-gray-300 mt-2">Dashboard selalu bisa diakses oleh staff.</p>
+                <p className="text-[10px] font-bold text-gray-500 mt-2">Dashboard selalu bisa diakses oleh staff.</p>
               </motion.div>
             )}
           </AnimatePresence>
@@ -288,7 +289,7 @@ function DeleteConfirm({ account, onClose }: { account: Account; onClose: () => 
           <Trash2 className="w-6 h-6 text-rose-500" strokeWidth={2.5} />
         </div>
         <p className="font-extrabold text-ink text-lg mb-1">Hapus Akun?</p>
-        <p className="text-sm font-semibold text-gray-400 mb-6">
+        <p className="text-sm font-semibold text-gray-500 mb-6">
           <span className="text-ink">{account.name}</span> akan dihapus permanen.
         </p>
         <div className="flex gap-3">
@@ -335,12 +336,12 @@ export default function AdminAccounts() {
   const closeModal = () => setShowModal(false)
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-4xl">
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6 md:mb-8">
         <div>
-          <h1 className="text-2xl font-extrabold text-ink">Accounts</h1>
-          <p className="text-sm font-semibold text-gray-400 mt-0.5">Kelola akun admin dan staff.</p>
+          <h1 className="text-2xl font-extrabold text-ink">Akun</h1>
+          <p className="text-sm font-semibold text-gray-500 mt-0.5">Kelola akun admin dan staff.</p>
         </div>
         <button
           onClick={openNew}
@@ -392,13 +393,13 @@ export default function AdminAccounts() {
                       <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-green-50 text-green-600 border-2 border-green-300">2FA</span>
                     )}
                   </div>
-                  <p className="text-xs font-semibold text-gray-400 truncate mb-2">{acc.email}</p>
+                  <p className="text-xs font-semibold text-gray-500 truncate mb-2">{acc.email}</p>
 
                   {/* permissions */}
                   <div className="flex flex-wrap gap-1">
                     {acc.role === 'admin' ? (
                       <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-brand-500 text-white border-2 border-ink">
-                        All Pages
+                        Semua halaman
                       </span>
                     ) : acc.permissions && acc.permissions.length > 0 ? (
                       acc.permissions.map(p => (
@@ -407,7 +408,7 @@ export default function AdminAccounts() {
                         </span>
                       ))
                     ) : (
-                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-gray-100 text-gray-400 border-2 border-gray-200">
+                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 border-2 border-gray-200">
                         No Access
                       </span>
                     )}
@@ -416,8 +417,8 @@ export default function AdminAccounts() {
 
                 {/* meta */}
                 <div className="text-right shrink-0 mr-2">
-                  <p className="text-[10px] font-bold text-gray-300">Dibuat</p>
-                  <p className="text-xs font-extrabold text-gray-400">
+                  <p className="text-[10px] font-bold text-gray-500">Dibuat</p>
+                  <p className="text-xs font-extrabold text-gray-500">
                     {format(new Date(acc.created_at), 'd MMM yyyy', { locale: idLocale })}
                   </p>
                 </div>
@@ -426,7 +427,7 @@ export default function AdminAccounts() {
                 <div className="flex gap-2 shrink-0">
                   {acc.two_factor_enabled && acc.id !== currentUserId && (
                     <button
-                      onClick={() => { if (confirm(`Reset verifikasi 2 langkah ${acc.name}? Dia akan logout dan bisa login hanya dengan password.`)) resetTwoFactor.mutate(acc) }}
+                      onClick={async () => { if (await confirmDialog({ title: `Reset verifikasi 2 langkah ${acc.name}?`, text: 'Akun ini akan logout, lalu bisa login hanya dengan password.', action: 'Reset', danger: true })) resetTwoFactor.mutate(acc) }}
                       title="Reset 2FA (HP hilang)"
                       className="h-9 px-2.5 rounded-xl border-2 border-ink bg-white shadow-cartoon-sm text-[10px] font-extrabold text-gray-500"
                     >
@@ -453,7 +454,7 @@ export default function AdminAccounts() {
           <div className="text-center py-16 bg-white rounded-3xl border-2 border-ink shadow-cartoon">
             <p className="text-4xl mb-3">👤</p>
             <p className="font-extrabold text-ink">Belum ada akun.</p>
-            <p className="text-sm font-semibold text-gray-400 mt-1">Tambah akun admin atau staff baru.</p>
+            <p className="text-sm font-semibold text-gray-500 mt-1">Tambah akun admin atau staff baru.</p>
           </div>
         )}
       </div>

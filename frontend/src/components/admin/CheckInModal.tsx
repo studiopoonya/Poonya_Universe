@@ -75,7 +75,7 @@ export default function CheckInModal({ booking, now, onClose }: { booking: Booki
           <p className="text-sm font-bold text-gray-600">
             {format(startsAt(booking), 'd MMMM yyyy', { locale: idLocale })}, {start} – {end}
           </p>
-          <p className="text-xs font-bold text-gray-400 mt-1 break-all">{booking.order_id}</p>
+          <p className="text-xs font-bold text-gray-500 mt-1 break-all">{booking.order_id}</p>
         </div>
 
         {isOver ? (

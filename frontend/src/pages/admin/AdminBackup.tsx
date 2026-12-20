@@ -57,8 +57,8 @@ export default function AdminBackup() {
   return (
     <div className="max-w-3xl space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold text-ink">Backup & Monitoring</h1>
-        <p className="text-sm font-semibold text-gray-400 mt-0.5">Cadangan database otomatis setiap hari jam 02.30, dan status layanan di server.</p>
+        <h1 className="text-2xl font-extrabold text-ink">Backup & Status</h1>
+        <p className="text-sm font-semibold text-gray-500 mt-0.5">Cadangan database otomatis setiap hari jam 02.30, dan status layanan di server.</p>
       </div>
 
       {/* Health */}
@@ -69,7 +69,7 @@ export default function AdminBackup() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-extrabold text-ink">Status Server</p>
-            <p className="text-xs font-semibold text-gray-400">{!health ? 'Mengecek…' : health.status === 'ok' ? 'Semua berjalan normal.' : 'Ada yang perlu dicek.'}</p>
+            <p className="text-xs font-semibold text-gray-500">{!health ? 'Mengecek…' : health.status === 'ok' ? 'Semua berjalan normal.' : 'Ada yang perlu dicek.'}</p>
           </div>
           <button onClick={() => recheck()} disabled={checking} aria-label="Cek ulang" className="w-10 h-10 rounded-xl border-2 border-ink bg-white shadow-cartoon-sm flex items-center justify-center disabled:opacity-50">
             <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} strokeWidth={2.5} />
@@ -88,7 +88,7 @@ export default function AdminBackup() {
             ))}
           </ul>
         )}
-        <p className="text-xs font-semibold text-gray-400 mt-4 leading-relaxed">
+        <p className="text-xs font-semibold text-gray-500 mt-4 leading-relaxed">
           Supaya kamu dapat notifikasi kalau server mati, daftarkan alamat <span className="font-mono text-ink break-all">{new URL(`${api.defaults.baseURL}/health`, window.location.origin).href}</span> di{' '}
           <a href="https://uptimerobot.com" target="_blank" rel="noreferrer" className="underline text-brand-600">UptimeRobot</a> (gratis, cek tiap 5 menit, kirim email/Telegram kalau down).
         </p>
@@ -102,7 +102,7 @@ export default function AdminBackup() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-extrabold text-ink">Backup Database</p>
-            <p className="text-xs font-semibold text-gray-400">Disimpan di server, {data?.keep ?? 14} hari terakhir.</p>
+            <p className="text-xs font-semibold text-gray-500">Disimpan di server, {data?.keep ?? 14} hari terakhir.</p>
           </div>
           <button
             onClick={() => run.mutate()} disabled={run.isPending}
@@ -115,14 +115,14 @@ export default function AdminBackup() {
         {isLoading ? (
           <div className="h-20 bg-surface-subtle rounded-2xl animate-pulse" />
         ) : !data?.backups.length ? (
-          <p className="text-sm font-bold text-gray-300 text-center py-6">Belum ada backup.</p>
+          <p className="text-sm font-bold text-gray-500 text-center py-6">Belum ada backup.</p>
         ) : (
           <ul className="divide-y-2 divide-surface-subtle">
             {data.backups.map((b) => (
               <li key={b.name} className="py-2.5 flex items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-extrabold text-ink">{format(parseISO(b.created_at), 'EEEE, d MMM yyyy · HH:mm', { locale: idLocale })}</p>
-                  <p className="text-[11px] font-semibold text-gray-400 font-mono truncate">{b.name} · {kb(b.size)}</p>
+                  <p className="text-[11px] font-semibold text-gray-500 font-mono truncate">{b.name} · {kb(b.size)}</p>
                 </div>
                 <button
                   onClick={() => downloadFile(`/admin/backups/${b.name}/download`, {}, b.name).catch(() => toast.error('Gagal mengunduh.'))}
@@ -145,7 +145,7 @@ export default function AdminBackup() {
           </div>
           <div className="min-w-0">
             <p className="font-extrabold text-ink">Kirim Backup ke Email</p>
-            <p className="text-xs font-semibold text-gray-400">Salinan di luar server, jadi data tetap aman kalau VPS bermasalah.</p>
+            <p className="text-xs font-semibold text-gray-500">Salinan di luar server, jadi data tetap aman kalau VPS bermasalah.</p>
           </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
@@ -160,7 +160,7 @@ export default function AdminBackup() {
             Simpan
           </button>
         </div>
-        <p className="text-xs font-semibold text-gray-400 mt-2">
+        <p className="text-xs font-semibold text-gray-500 mt-2">
           Isinya data customer, jadi pakai email milik studio sendiri. Untuk memulihkan: <span className="font-mono">gunzip -c file.sql.gz | mysql -u USER -p DATABASE</span>
         </p>
       </div>

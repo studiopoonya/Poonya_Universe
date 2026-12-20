@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Pencil, Trash2, X, Ticket } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '@/lib/axios'
+import { confirmDialog } from '@/components/ui/ConfirmDialog'
 import DatePicker from '@/components/ui/DatePicker'
 import Select from '@/components/ui/Select'
 import ReferralCard from '@/components/admin/ReferralCard'
@@ -28,7 +29,7 @@ interface Promo {
 const EMPTY = { code: '', type: 'percent' as 'percent' | 'fixed', value: '', max_uses: '', starts_at: '', ends_at: '', scope: 'all' as StudioScope, is_active: true }
 type Form = typeof EMPTY
 
-const inputCls = 'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-300 bg-white shadow-cartoon-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30'
+const inputCls = 'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-400 bg-white shadow-cartoon-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30'
 const labelCls = 'block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5'
 
 function PromoModal({ promo, onClose }: { promo: Promo | null; onClose: () => void }) {
@@ -70,7 +71,7 @@ function PromoModal({ promo, onClose }: { promo: Promo | null; onClose: () => vo
       >
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-extrabold text-ink">{promo ? 'Edit Promo' : 'Promo Baru'}</h2>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-ink"><X className="w-5 h-5" /></button>
+          <button type="button" onClick={onClose} className="text-gray-500 hover:text-ink"><X className="w-5 h-5" /></button>
         </div>
 
         <div>
@@ -154,8 +155,8 @@ export default function AdminPromos() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6 md:mb-8">
         <div>
-          <h1 className="text-2xl font-extrabold text-ink">Kode Promo</h1>
-          <p className="text-sm font-semibold text-gray-400 mt-0.5">Diskon yang bisa dipakai customer saat booking.</p>
+          <h1 className="text-2xl font-extrabold text-ink">Promo & Referral</h1>
+          <p className="text-sm font-semibold text-gray-500 mt-0.5">Diskon yang bisa dipakai customer saat booking.</p>
         </div>
         <button
           onClick={() => setEditing('new')}
@@ -171,8 +172,8 @@ export default function AdminPromos() {
         <div className="h-32 rounded-3xl bg-surface-subtle animate-pulse border-2 border-ink" />
       ) : promos.length === 0 ? (
         <div className="bg-white rounded-3xl border-2 border-ink shadow-cartoon py-16 text-center">
-          <Ticket className="w-8 h-8 text-gray-300 mx-auto mb-3" />
-          <p className="text-sm font-extrabold text-gray-400">Belum ada kode promo.</p>
+          <Ticket className="w-8 h-8 text-gray-500 mx-auto mb-3" />
+          <p className="text-sm font-extrabold text-gray-500">Belum ada kode promo.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -183,13 +184,13 @@ export default function AdminPromos() {
                   <p className="font-mono text-lg font-extrabold text-ink truncate">{p.code}</p>
                   <p className="text-sm font-bold text-brand-500">{p.label}</p>
                 </div>
-                <span className={`shrink-0 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full border-2 border-ink ${p.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-400'}`}>
+                <span className={`shrink-0 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full border-2 border-ink ${p.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
                   {p.is_active ? 'Aktif' : 'Nonaktif'}
                 </span>
               </div>
-              <p className="text-xs font-semibold text-gray-400">{period(p)}</p>
-              <p className="text-xs font-semibold text-gray-400">{scopeLabel(p.studio_type) ? `Hanya ${scopeLabel(p.studio_type)}` : 'Semua studio'}</p>
-              <p className="text-xs font-semibold text-gray-400">
+              <p className="text-xs font-semibold text-gray-500">{period(p)}</p>
+              <p className="text-xs font-semibold text-gray-500">{scopeLabel(p.studio_type) ? `Hanya ${scopeLabel(p.studio_type)}` : 'Semua studio'}</p>
+              <p className="text-xs font-semibold text-gray-500">
                 Dipakai {p.used_count}{p.max_uses ? ` / ${p.max_uses}` : ''} kali
               </p>
               <div className="flex gap-2 mt-4">
@@ -197,7 +198,7 @@ export default function AdminPromos() {
                   <Pencil className="w-3.5 h-3.5" /> Edit
                 </button>
                 <button
-                  onClick={() => { if (confirm(`Hapus promo ${p.code}?`)) remove.mutate(p) }}
+                  onClick={async () => { if (await confirmDialog({ title: `Hapus promo ${p.code}?`, text: 'Customer tidak bisa memakai kode ini lagi.', action: 'Hapus promo', danger: true })) remove.mutate(p) }}
                   className="flex items-center gap-1 text-xs font-extrabold px-3 py-1.5 rounded-xl border-2 border-red-300 bg-red-50 text-red-500"
                 >
                   <Trash2 className="w-3.5 h-3.5" /> Hapus

@@ -104,14 +104,14 @@ export default function DatePicker({ value, onChange, min, placeholder = 'Pilih 
     <div ref={ref} className={`relative ${className}`}>
       <button type="button" onClick={() => setOpen((o) => !o)} className={triggerCls} aria-haspopup="dialog" aria-expanded={open}>
         <CalendarDays className="w-4 h-4 shrink-0 text-brand-500" strokeWidth={2.5} />
-        <span className={`flex-1 truncate ${selected ? '' : 'text-gray-300'}`}>
+        <span className={`flex-1 truncate ${selected ? '' : 'text-gray-500'}`}>
           {selected ? format(selected, 'EEE, d MMM yyyy', { locale: idLocale }) : placeholder}
         </span>
         {clearable && selected && (
           <span
             role="button" aria-label="Hapus tanggal"
             onClick={(e) => { e.stopPropagation(); onChange('') }}
-            className="w-5 h-5 rounded-full grid place-items-center text-gray-400 hover:bg-surface-subtle hover:text-ink"
+            className="w-5 h-5 rounded-full grid place-items-center text-gray-500 hover:bg-surface-subtle hover:text-ink"
           >
             <X className="w-3.5 h-3.5" strokeWidth={3} />
           </span>
@@ -163,7 +163,7 @@ export default function DatePicker({ value, onChange, min, placeholder = 'Pilih 
               <>
                 <div className="grid grid-cols-7 mb-1">
                   {WEEKDAYS.map((d, i) => (
-                    <span key={d} className={`text-center text-[10px] font-extrabold uppercase tracking-wider ${i >= 5 ? 'text-brand-500' : 'text-gray-400'}`}>{d}</span>
+                    <span key={d} className={`text-center text-[10px] font-extrabold uppercase tracking-wider ${i >= 5 ? 'text-brand-500' : 'text-gray-500'}`}>{d}</span>
                   ))}
                 </div>
                 <div className="grid grid-cols-7 gap-1">
@@ -181,7 +181,7 @@ export default function DatePicker({ value, onChange, min, placeholder = 'Pilih 
                             : off ? 'text-gray-200 border-transparent cursor-not-allowed'
                             : isToday ? 'text-brand-600 border-brand-500 bg-brand-50'
                             : inMonth ? 'text-ink border-transparent hover:border-ink hover:bg-surface-subtle'
-                            : 'text-gray-300 border-transparent hover:border-gray-200'}`}
+                            : 'text-gray-500 border-transparent hover:border-gray-200'}`}
                       >
                         {format(d, 'd')}
                       </button>
@@ -193,7 +193,7 @@ export default function DatePicker({ value, onChange, min, placeholder = 'Pilih 
 
             <div className="flex items-center justify-between mt-3 pt-3 border-t-2 border-surface-subtle">
               {clearable ? (
-                <button type="button" onClick={() => { onChange(''); setOpen(false) }} className="text-xs font-extrabold text-gray-400 hover:text-ink">Hapus</button>
+                <button type="button" onClick={() => { onChange(''); setOpen(false) }} className="text-xs font-extrabold text-gray-500 hover:text-ink">Hapus</button>
               ) : <span />}
               <button type="button" disabled={!!minDate && isBefore(today, minDate)} onClick={() => pick(today)}
                 className="text-xs font-extrabold text-brand-500 hover:text-brand-700 disabled:opacity-30">Hari ini</button>

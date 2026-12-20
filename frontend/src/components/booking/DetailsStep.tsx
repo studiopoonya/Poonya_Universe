@@ -21,7 +21,7 @@ function Field({ label, ...props }: { label: string } & React.InputHTMLAttribute
       <label className="block text-xs font-semibold text-gray-500 mb-1.5">{label}</label>
       <input
         {...props}
-        className="w-full px-4 py-3 rounded-xl bg-surface-subtle border border-transparent text-base md:text-sm font-medium text-gray-900 placeholder:text-gray-300 focus:outline-none focus:border-brand-500 focus:bg-white transition-all"
+        className="w-full px-4 py-3 rounded-xl bg-white border-2 border-ink text-base md:text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 transition-all"
       />
     </div>
   )
@@ -62,7 +62,7 @@ export default function DetailsStep({ onNext, onBack, initialValues }: Props) {
   return (
     <div>
       <h2 className="text-xl font-bold text-gray-900 mb-1">Detail Kamu</h2>
-      <p className="text-sm text-gray-400 mb-6">Isi data diri untuk konfirmasi booking.</p>
+      <p className="text-sm text-gray-500 mb-6">Isi data diri untuk konfirmasi booking.</p>
 
       <div className="space-y-4">
         <div>

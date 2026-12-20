@@ -41,7 +41,7 @@ export default function ReferralCard() {
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-extrabold text-ink">Program Referral "Ajak Teman"</p>
-          <p className="text-xs font-semibold text-gray-400">
+          <p className="text-xs font-semibold text-gray-500">
             Setiap customer yang sudah bayar dapat kode pribadi. Teman yang booking pertama kali pakai kode itu dapat diskon,
             dan pemilik kode dapat kode diskon (1× pakai, berlaku 90 hari) setelah temannya bayar.
           </p>
@@ -76,7 +76,7 @@ export default function ReferralCard() {
           ].map(([label, n]) => (
             <div key={label} className="rounded-2xl bg-surface-subtle px-3 py-2.5">
               <p className="text-lg font-extrabold text-ink tabular-nums">{n}</p>
-              <p className="text-[11px] font-bold text-gray-400">{label}</p>
+              <p className="text-[11px] font-bold text-gray-500">{label}</p>
             </div>
           ))}
         </div>
@@ -89,7 +89,7 @@ export default function ReferralCard() {
             {data.recent.map((r) => (
               <li key={r.id} className="py-1.5 flex items-center justify-between gap-3 text-xs">
                 <span className="font-bold text-ink truncate">{r.customer_name}</span>
-                <span className="text-gray-400 truncate">diajak {r.promo_code?.owner_email ?? '—'}</span>
+                <span className="text-gray-500 truncate">diajak {r.promo_code?.owner_email ?? '—'}</span>
               </li>
             ))}
           </ul>

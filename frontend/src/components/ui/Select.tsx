@@ -95,7 +95,7 @@ export default function Select<V extends string | number>({ value, onChange, opt
       >
         {current?.dot && <span className="w-2.5 h-2.5 rounded-full border-2 border-ink shrink-0" style={{ background: current.dot }} />}
         <span className="flex-1 truncate">{current?.label ?? 'Pilih…'}</span>
-        <ChevronDown className={`shrink-0 text-gray-400 transition-transform ${open ? 'rotate-180' : ''} ${sm ? 'w-3.5 h-3.5' : 'w-4 h-4'}`} strokeWidth={3} />
+        <ChevronDown className={`shrink-0 text-gray-500 transition-transform ${open ? 'rotate-180' : ''} ${sm ? 'w-3.5 h-3.5' : 'w-4 h-4'}`} strokeWidth={3} />
       </button>
 
       {createPortal(
@@ -122,7 +122,7 @@ export default function Select<V extends string | number>({ value, onChange, opt
                     {o.dot && <span className="w-2.5 h-2.5 rounded-full border-2 border-ink shrink-0" style={{ background: o.dot }} />}
                     <span className="flex-1 min-w-0">
                       <span className="block truncate">{o.label}</span>
-                      {o.hint && <span className={`block text-[11px] font-semibold ${sel ? 'text-white/70' : 'text-gray-400'}`}>{o.hint}</span>}
+                      {o.hint && <span className={`block text-[11px] font-semibold ${sel ? 'text-white/70' : 'text-gray-500'}`}>{o.hint}</span>}
                     </span>
                     {sel && <Check className="w-4 h-4 shrink-0" strokeWidth={3} />}
                   </button>

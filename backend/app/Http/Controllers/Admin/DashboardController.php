@@ -67,10 +67,13 @@ class DashboardController extends Controller
             ->get(['studios.name', 'studios.color', DB::raw("SUM(CASE WHEN bookings.status = 'confirmed' THEN bookings.sessions ELSE 0 END) as sessions"), DB::raw("SUM($kept) as total")])
             ->map(fn ($r) => ['name' => $r->name, 'color' => $r->color, 'sessions' => (int) $r->sessions, 'total' => (int) $r->total]);
 
+        // Income only for those who may open Laporan Keuangan; null = hidden
+        $seesIncome = $request->user()->canOpen('reports');
+
         return response()->json([
             'month' => $monthStart->format('Y-m'),
             'stats' => [
-                'total_revenue'      => (int) $paidInMonth()->sum(DB::raw($kept)) + (int) $manualInMonth()->sum('amount'),
+                'total_revenue'      => $seesIncome ? (int) $paidInMonth()->sum(DB::raw($kept)) + (int) $manualInMonth()->sum('amount') : null,
                 'total_bookings'     => $totalBookings,
                 'confirmed_bookings' => $confirmedBookings,
                 'upcoming_today'     => $upcomingToday,
@@ -78,8 +81,8 @@ class DashboardController extends Controller
             ],
             'recent_bookings'   => $recentBookings,
             'onsite_bookings'   => $onsite,
-            'revenue_by_day'    => $revenueByDay,
-            'revenue_by_studio' => $revenueByStudio,
+            'revenue_by_day'    => $seesIncome ? $revenueByDay : null,
+            'revenue_by_studio' => $seesIncome ? $revenueByStudio : null,
             // Admin only: the log shows every staff action and server errors
             'activity'          => $request->user()->isAdmin()
                 ? \App\Models\ActivityLog::orderByDesc('id')->limit(12)->get(['id', 'level', 'action', 'description', 'actor', 'created_at'])

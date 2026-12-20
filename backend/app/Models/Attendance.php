@@ -51,6 +51,16 @@ class Attendance extends Model
         return $late > self::tolerance() ? $late : 0;
     }
 
+    /** Minutes clocked out before the shift ended. Coming in early doesn't move the end. */
+    public function earlyLeaveMinutes(): int
+    {
+        if (! $this->clock_out_at || ! $this->scheduled_start || ! $this->scheduled_end) return 0;
+        $end = Carbon::parse("{$this->date} {$this->scheduled_end}");
+        if ($this->scheduled_end <= $this->scheduled_start) $end->addDay(); // shift ends after midnight
+
+        return max(0, (int) ceil($this->clock_out_at->diffInMinutes($end, false)));
+    }
+
     public function workedMinutes(): ?int
     {
         return $this->clock_in_at && $this->clock_out_at ? (int) floor($this->clock_in_at->diffInMinutes($this->clock_out_at)) : null;
@@ -77,6 +87,7 @@ class Attendance extends Model
             'photo_in'       => $this->clock_in_photo !== null,
             'photo_out'      => $this->clock_out_photo !== null,
             'late_minutes'   => $this->late_minutes,
+            'early_minutes'  => $this->earlyLeaveMinutes(),
             'worked_minutes' => $this->workedMinutes(),
             'note'           => $this->note,
             'edited_by'      => $this->edited_by,

@@ -53,12 +53,12 @@ export default function AdminActivity() {
     <div>
       <div className="mb-6">
         <h1 className="text-2xl font-extrabold text-ink">Log Sistem</h1>
-        <p className="text-sm font-semibold text-gray-400 mt-0.5">Semua yang terjadi di sistem: booking, pembayaran, perubahan oleh admin/staff, login, dan error server.</p>
+        <p className="text-sm font-semibold text-gray-500 mt-0.5">Semua yang terjadi di sistem: booking, pembayaran, perubahan oleh admin/staff, login, dan error server.</p>
       </div>
 
       <div className="flex flex-col md:flex-row gap-2 mb-4">
         <form className="relative flex-1" onSubmit={(e) => { e.preventDefault(); setFilter('search', search.trim()) }}>
-          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             value={search} onChange={(e) => setSearch(e.target.value)} onBlur={() => setFilter('search', search.trim())}
             placeholder="Cari Order ID, nama, atau aksi…"

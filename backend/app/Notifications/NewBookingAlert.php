@@ -68,7 +68,7 @@ class NewBookingAlert extends Notification implements ShouldQueue
                 'Pembayaran' => $payment,
             ]))
             ->lineIf($this->kind === 'cancelled', 'Jadwalnya sudah dibuka lagi untuk customer lain.')
-            ->lineIf($this->kind === 'cancelled' && $this->refund > 0, MailDetails::note('💸 Kembalikan ' . MailDetails::rupiah($this->refund) . ' ke customer, lalu tandai "Sudah Refund" di menu Bookings.'))
+            ->lineIf($this->kind === 'cancelled' && $this->refund > 0, MailDetails::note('💸 Kembalikan ' . MailDetails::rupiah($this->refund) . ' ke customer, lalu tandai "Sudah Refund" di menu Booking.'))
             ->action('Buka di Admin', rtrim(config('app.frontend_url'), '/') . '/admin/bookings?search=' . urlencode($b->order_id));
 
         // Paid → the studio gets the same invoice as the customer (a broken PDF must never stop the alert)

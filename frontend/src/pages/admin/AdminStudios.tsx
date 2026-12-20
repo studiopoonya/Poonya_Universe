@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Pencil, Trash2, ImagePlus, X, Users, BadgeCheck, ChevronLeft, ChevronRight, Images } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '@/lib/axios'
+import { confirmDialog } from '@/components/ui/ConfirmDialog'
 import { formatIDR, peopleLabel } from '@/lib/utils'
 import type { Studio } from '@/types'
 
@@ -156,7 +157,7 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
     onError: (err: any) => toast.error(err.response?.data?.message ?? 'Gagal menyimpan.'),
   })
 
-  const inputCls = 'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm transition-all'
+  const inputCls = 'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm transition-all'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 backdrop-blur-sm">
@@ -173,7 +174,7 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
           <h2 className="text-lg font-extrabold text-ink">
             {studio ? 'Edit Studio' : 'Tambah Studio'}
           </h2>
-          <button onClick={onClose} className="w-8 h-8 rounded-xl border-2 border-ink flex items-center justify-center text-gray-400 hover:bg-rose-50 hover:text-rose-500 hover:border-rose-300 transition-all shadow-cartoon-sm">
+          <button onClick={onClose} className="w-8 h-8 rounded-xl border-2 border-ink flex items-center justify-center text-gray-500 hover:bg-rose-50 hover:text-rose-500 hover:border-rose-300 transition-all shadow-cartoon-sm">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -195,7 +196,7 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
                   >
                     <span className="text-xl">{t.emoji}</span>
                     <p className="text-sm font-extrabold mt-1">{t.title}</p>
-                    <p className={`text-[11px] font-semibold leading-snug mt-0.5 ${on ? 'text-white/75' : 'text-gray-400'}`}>{t.desc}</p>
+                    <p className={`text-[11px] font-semibold leading-snug mt-0.5 ${on ? 'text-white/75' : 'text-gray-500'}`}>{t.desc}</p>
                   </button>
                 )
               })}
@@ -211,12 +212,12 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
           <div>
             <div className="flex items-baseline justify-between mb-2">
               <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider">Foto</label>
-              <span className="text-[11px] font-bold text-gray-400">{photos.length}/{MAX_PHOTOS}</span>
+              <span className="text-[11px] font-bold text-gray-500">{photos.length}/{MAX_PHOTOS}</span>
             </div>
             {photos.length === 0 ? (
               <button
                 type="button" onClick={() => fileRef.current?.click()}
-                className="w-full h-44 rounded-2xl border-2 border-dashed border-ink flex flex-col items-center justify-center gap-2 text-gray-400 hover:text-brand-500 hover:border-brand-500 transition-colors"
+                className="w-full h-44 rounded-2xl border-2 border-dashed border-ink flex flex-col items-center justify-center gap-2 text-gray-500 hover:text-brand-500 hover:border-brand-500 transition-colors"
                 style={{ background: form.color + '15' }}
               >
                 <ImagePlus className="w-8 h-8" strokeWidth={1.5} />
@@ -254,14 +255,14 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
                   {photos.length < MAX_PHOTOS && (
                     <button
                       type="button" onClick={() => fileRef.current?.click()}
-                      className="aspect-square rounded-xl border-2 border-dashed border-ink flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-brand-500 hover:border-brand-500 transition-colors"
+                      className="aspect-square rounded-xl border-2 border-dashed border-ink flex flex-col items-center justify-center gap-1 text-gray-500 hover:text-brand-500 hover:border-brand-500 transition-colors"
                     >
                       <ImagePlus className="w-6 h-6" strokeWidth={1.5} />
                       <span className="text-[10px] font-extrabold">Tambah</span>
                     </button>
                   )}
                 </div>
-                <p className="text-[11px] font-semibold text-gray-400 mt-1.5">Foto pertama jadi cover. Geser dengan ‹ › untuk mengatur urutan banner.</p>
+                <p className="text-[11px] font-semibold text-gray-500 mt-1.5">Foto pertama jadi cover. Geser dengan ‹ › untuk mengatur urutan banner.</p>
               </>
             )}
             <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleFileChange} />
@@ -288,25 +289,25 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
             <div>
               <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">Harga weekend (Rp)</label>
               <input type="number" min={0} value={form.weekend_price} onChange={e => set('weekend_price', e.target.value)} placeholder="Sama" className={inputCls} />
-              <p className="text-[11px] font-semibold text-gray-400 mt-1">Sabtu & Minggu. Kosongkan jika sama.</p>
+              <p className="text-[11px] font-semibold text-gray-500 mt-1">Sabtu & Minggu. Kosongkan jika sama.</p>
             </div>
             <div className={photobox ? '' : 'col-span-2'}>
               <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">Kapasitas (orang)</label>
               <input required type="number" min={1} value={form.capacity} onChange={e => set('capacity', e.target.value)} placeholder="4" className={inputCls} />
-              <p className="text-[11px] font-semibold text-gray-400 mt-1">Orang yang sudah termasuk harga. Tambahan orang diatur lewat Add-on "menambah orang".</p>
+              <p className="text-[11px] font-semibold text-gray-500 mt-1">Orang yang sudah termasuk harga. Tambahan orang diatur lewat Add-on "menambah orang".</p>
             </div>
             {photobox && (
               <div>
                 <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">Kuota sesi / jam</label>
                 <input required type="number" min={1} max={100} value={form.session_quota} onChange={e => set('session_quota', e.target.value)} placeholder="6" className={inputCls} />
-                <p className="text-[11px] font-semibold text-gray-400 mt-1">Maks. sesi yang bisa dijual di tiap jam.</p>
+                <p className="text-[11px] font-semibold text-gray-500 mt-1">Maks. sesi yang bisa dijual di tiap jam.</p>
               </div>
             )}
             {photobox && (
               <div className="col-span-2">
                 <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">Kuota weekend / jam</label>
                 <input type="number" min={1} max={100} value={form.weekend_session_quota} onChange={e => set('weekend_session_quota', e.target.value)} placeholder="Sama" className={inputCls} />
-                <p className="text-[11px] font-semibold text-gray-400 mt-1">Sabtu & Minggu, misalnya lebih banyak saat ramai. Kosongkan jika sama.</p>
+                <p className="text-[11px] font-semibold text-gray-500 mt-1">Sabtu & Minggu, misalnya lebih banyak saat ramai. Kosongkan jika sama.</p>
               </div>
             )}
           </div>
@@ -335,7 +336,7 @@ function StudioModal({ studio, onClose }: { studio: Studio | null; onClose: () =
               <div className={`relative inline-flex h-6 w-11 items-center rounded-full border-2 border-ink transition-colors ${form.is_active ? 'bg-brand-500' : 'bg-gray-300'}`}>
                 <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${form.is_active ? 'translate-x-5' : 'translate-x-0.5'}`} />
               </div>
-              <span className={`text-sm font-extrabold ${form.is_active ? 'text-green-600' : 'text-gray-400'}`}>
+              <span className={`text-sm font-extrabold ${form.is_active ? 'text-green-600' : 'text-gray-500'}`}>
                 {form.is_active ? 'Aktif' : 'Nonaktif'}
               </span>
             </button>
@@ -419,7 +420,7 @@ function StudioCard({
           <h3 className="font-extrabold text-ink text-base leading-tight">{studio.name}</h3>
         </div>
 
-        <p className="text-xs font-semibold text-gray-400 leading-relaxed mb-3 line-clamp-2">
+        <p className="text-xs font-semibold text-gray-500 leading-relaxed mb-3 line-clamp-2">
           {studio.description}
         </p>
 
@@ -427,12 +428,12 @@ function StudioCard({
         <div className="flex flex-wrap gap-1.5 mb-4">
           {studio.features?.slice(0, 3).map((f, i) => (
             <span key={i} className="text-[10px] font-extrabold px-2.5 py-1 rounded-full border-2"
-              style={{ background: studio.color + '20', color: studio.color, borderColor: studio.color }}>
+              style={{ background: studio.color + '20', color: '#1a1a2e', borderColor: studio.color }}>
               {f}
             </span>
           ))}
           {(studio.features?.length ?? 0) > 3 && (
-            <span className="text-[10px] font-bold text-gray-400 py-1">+{studio.features.length - 3} lagi</span>
+            <span className="text-[10px] font-bold text-gray-500 py-1">+{studio.features.length - 3} lagi</span>
           )}
         </div>
 
@@ -440,7 +441,7 @@ function StudioCard({
         <div className="flex items-end justify-between border-t-2 border-ink pt-3">
           <div>
             <p className="text-2xl font-extrabold text-ink">{formatIDR(studio.price)}</p>
-            <p className="text-[11px] font-bold text-gray-400">
+            <p className="text-[11px] font-bold text-gray-500">
               {studio.type === 'photobox' ? `per sesi · kuota ${studio.session_quota ?? 1}/jam${studio.weekend_session_quota ? ` (weekend ${studio.weekend_session_quota})` : ''}` : 'per 30 menit'}
               {studio.weekend_price ? ` · weekend ${formatIDR(studio.weekend_price)}` : ''}
             </p>
@@ -472,8 +473,8 @@ export default function AdminStudios() {
     onError: (err: any) => toast.error(err.response?.data?.message ?? 'Gagal menghapus studio.'),
   })
 
-  const handleDelete = (studio: Studio) => {
-    if (!confirm(`Hapus "${studio.name}"? Tindakan ini tidak bisa dibatalkan.`)) return
+  const handleDelete = async (studio: Studio) => {
+    if (!(await confirmDialog({ title: `Hapus ${studio.name}?`, text: 'Tindakan ini tidak bisa dibatalkan.', action: 'Hapus studio', danger: true }))) return
     deleteMutation.mutate(studio.id)
   }
 
@@ -482,8 +483,8 @@ export default function AdminStudios() {
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6 md:mb-8">
         <div>
-          <h1 className="text-3xl font-extrabold text-ink">Studio</h1>
-          <p className="text-sm font-semibold text-gray-400 mt-1">Kelola booth dan ruang foto kamu.</p>
+          <h1 className="text-2xl font-extrabold text-ink">Studio</h1>
+          <p className="text-sm font-semibold text-gray-500 mt-1">Kelola booth dan ruang foto kamu.</p>
         </div>
         <button
           onClick={() => setModalStudio(null)}
@@ -512,7 +513,7 @@ export default function AdminStudios() {
         <div className="text-center py-20 bg-white rounded-3xl border-2 border-ink shadow-cartoon">
           <div className="text-5xl mb-4">🏠</div>
           <p className="font-extrabold text-ink text-lg">Belum ada studio</p>
-          <p className="text-sm font-semibold text-gray-400 mt-1 mb-5">Tambahkan studio pertama kamu!</p>
+          <p className="text-sm font-semibold text-gray-500 mt-1 mb-5">Tambahkan studio pertama kamu!</p>
           <button onClick={() => setModalStudio(null)}
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-500 text-white text-sm font-extrabold rounded-2xl border-2 border-ink shadow-cartoon hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all duration-100">
             <Plus className="w-4 h-4" strokeWidth={3} /> Tambah Studio

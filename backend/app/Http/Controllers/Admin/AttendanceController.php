@@ -17,7 +17,7 @@ class AttendanceController extends Controller
 {
     private const STATE_LABEL = [
         'done' => 'Hadir', 'working' => 'Sedang kerja', 'incomplete' => 'Belum absen pulang', 'izin' => 'Izin', 'sakit' => 'Sakit',
-        'absent' => 'Tidak hadir', 'late_missing' => 'Belum datang', 'waiting' => 'Belum jam masuk', 'off' => 'Libur',
+        'absent' => 'Tidak hadir', 'late_missing' => 'Belum datang', 'waiting' => 'Belum absen', 'off' => 'Libur',
     ];
 
     /** Everyone on one day. */
@@ -69,19 +69,19 @@ class AttendanceController extends Controller
         return response()->streamDownload(function () use ($rows, $hours) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel shows names correctly
-            fputcsv($out, ['Nama', 'Jabatan', 'Hari Masuk', 'Total Jam Kerja', 'Kali Telat', 'Total Telat (menit)', 'Izin', 'Sakit', 'Tidak Hadir', 'Belum Absen Pulang'], ';');
+            fputcsv($out, ['Nama', 'Jabatan', 'Hari Masuk', 'Total Jam Kerja', 'Kali Telat', 'Total Telat (menit)', 'Kali Pulang Cepat', 'Izin', 'Sakit', 'Tidak Hadir', 'Belum Absen Pulang'], ';');
             foreach ($rows as $r) {
-                fputcsv($out, [Csv::text($r['name']), Csv::text($r['position']), $r['present'], $hours($r['worked_minutes']), $r['late_count'], $r['late_minutes'],
+                fputcsv($out, [Csv::text($r['name']), Csv::text($r['position']), $r['present'], $hours($r['worked_minutes']), $r['late_count'], $r['late_minutes'], $r['early_count'],
                     $r['izin'], $r['sakit'], $r['absent'], $r['incomplete']], ';');
             }
             fwrite($out, "\n");
-            fputcsv($out, ['Nama', 'Tanggal', 'Status', 'Jadwal', 'Masuk', 'Pulang', 'Jam Kerja', 'Telat (menit)', 'Catatan', 'Dikoreksi Oleh'], ';');
+            fputcsv($out, ['Nama', 'Tanggal', 'Status', 'Jadwal', 'Masuk', 'Pulang', 'Jam Kerja', 'Telat (menit)', 'Pulang Cepat (menit)', 'Catatan', 'Dikoreksi Oleh'], ';');
             foreach ($rows as $r) {
                 foreach ($r['days'] as $d) {
                     if ($d['state'] === 'off') continue;
                     $a = $d['record'];
                     fputcsv($out, [Csv::text($r['name']), $d['date'], self::STATE_LABEL[$d['state']], $d['shift'] ? "{$d['shift']['start']} - {$d['shift']['end']}" : '',
-                        $a['clock_in'] ?? '', $a['clock_out'] ?? '', $hours($a['worked_minutes'] ?? null), $a['late_minutes'] ?? 0, Csv::text($a['note'] ?? ''), Csv::text($a['edited_by'] ?? '')], ';');
+                        $a['clock_in'] ?? '', $a['clock_out'] ?? '', $hours($a['worked_minutes'] ?? null), $a['late_minutes'] ?? 0, $a['early_minutes'] ?? 0, Csv::text($a['note'] ?? ''), Csv::text($a['edited_by'] ?? '')], ';');
                 }
             }
             fclose($out);
@@ -313,6 +313,7 @@ class AttendanceController extends Controller
                     'worked_minutes' => (int) $mine->sum(fn (Attendance $a) => $a->workedMinutes() ?? 0),
                     'late_count'     => $late->count(),
                     'late_minutes'   => (int) $late->sum('late_minutes'),
+                    'early_count'    => $mine->filter(fn (Attendance $a) => $a->earlyLeaveMinutes() > 0)->count(),
                     'izin'           => $states['izin'] ?? 0,
                     'sakit'          => $states['sakit'] ?? 0,
                     'absent'         => $states['absent'] ?? 0,

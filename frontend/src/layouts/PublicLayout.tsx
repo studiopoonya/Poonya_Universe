@@ -42,7 +42,7 @@ export default function PublicLayout() {
       </main>
 
       <footer className={`border-t-3 border-ink bg-white py-6 text-center ${isHome ? '[@media(max-height:500px)]:hidden' : ''}`}>
-        <p className="text-sm font-bold text-gray-400">© 2026 Poonya Studio 📸</p>
+        <p className="text-sm font-bold text-gray-500">© 2026 Poonya Studio 📸</p>
       </footer>
     </div>
   )

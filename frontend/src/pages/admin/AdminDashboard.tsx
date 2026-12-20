@@ -15,7 +15,8 @@ import api from '@/lib/axios'
 import { formatIDR, downloadFile } from '@/lib/utils'
 
 interface Stats {
-  total_revenue: number
+  /** null = this staff account may not see income */
+  total_revenue: number | null
   total_bookings: number
   confirmed_bookings: number
   upcoming_today: number
@@ -32,7 +33,7 @@ const STATUS_BADGE: Record<string, { bg: string; text: string; label: string }> 
   pending:   { bg: 'bg-amber-50',  text: 'text-amber-600',  label: 'Menunggu'     },
   onsite:    { bg: 'bg-sky-50',    text: 'text-sky-600',    label: 'Bayar di Tempat' },
   cancelled: { bg: 'bg-red-50',    text: 'text-red-500',    label: 'Dibatalkan'   },
-  expired:   { bg: 'bg-gray-100',  text: 'text-gray-400',   label: 'Expired'      },
+  expired:   { bg: 'bg-gray-100',  text: 'text-gray-500',   label: 'Kedaluwarsa'      },
 }
 
 interface StatCardProps {
@@ -47,13 +48,13 @@ function StatCard({ label, value, sub, icon, accent }: StatCardProps) {
   return (
     <div className="bg-white rounded-3xl border-2 border-ink shadow-cartoon hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-cartoon-lg transition-all duration-100 p-6">
       <div className="flex items-start justify-between mb-4">
-        <p className="text-xs font-extrabold text-gray-400 uppercase tracking-widest">{label}</p>
+        <p className="text-xs font-extrabold text-gray-500 uppercase tracking-widest">{label}</p>
         <div className={`w-9 h-9 rounded-xl border-2 border-ink shadow-cartoon-sm flex items-center justify-center ${accent}`}>
           {icon}
         </div>
       </div>
       <p className="text-3xl font-extrabold text-ink">{value}</p>
-      {sub && <p className="text-xs font-bold text-gray-400 mt-1">{sub}</p>}
+      {sub && <p className="text-xs font-bold text-gray-500 mt-1">{sub}</p>}
     </div>
   )
 }
@@ -103,6 +104,7 @@ export default function AdminDashboard() {
   const revenueByStudio: RevenueStudio[] = data?.revenue_by_studio ?? []
   const onsiteBookings: Booking[] = data?.onsite_bookings ?? []
   const activity: ActivityItem[] | null = data?.activity ?? null // null = staff account (admin only)
+  const seesIncome = stats.total_revenue != null
   const errors24h: number = data?.errors_24h ?? 0
   const monthLabel = format(parseISO(`${month}-01`), 'MMMM yyyy', { locale: idLocale })
   const periodSub  = isThisMonth ? 'bulan ini' : monthLabel
@@ -112,7 +114,7 @@ export default function AdminDashboard() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-ink">Dashboard</h1>
-          <p className="text-sm font-semibold text-gray-400 mt-0.5">Ringkasan {periodSub}</p>
+          <p className="text-sm font-semibold text-gray-500 mt-0.5">Ringkasan {periodSub}</p>
         </div>
         <div className="flex gap-2">
           <MonthPicker value={month} max={THIS_MONTH} onChange={setMonth} className="w-48" />
@@ -150,14 +152,14 @@ export default function AdminDashboard() {
       )}
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard
+      <div className={`grid gap-4 ${seesIncome ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3'}`}>
+        {seesIncome && <StatCard
           label="Pendapatan"
           value={formatIDR(stats.total_revenue ?? 0)}
           sub={periodSub}
           icon={<TrendingUp className="w-4 h-4 text-white" strokeWidth={2.5} />}
           accent="bg-brand-500"
-        />
+        />}
         <StatCard
           label="Total Booking"
           value={String(stats.total_bookings ?? 0)}
@@ -182,11 +184,11 @@ export default function AdminDashboard() {
       </div>
 
       {/* Revenue chart */}
-      <div className="bg-white rounded-3xl border-2 border-ink shadow-cartoon p-6">
+      {seesIncome && <div className="bg-white rounded-3xl border-2 border-ink shadow-cartoon p-6">
         <p className="text-sm font-extrabold text-ink mb-4">Pendapatan Harian ({monthLabel})</p>
         {revenueByDay.length === 0 ? (
           <div className="h-48 flex items-center justify-center">
-            <p className="text-sm font-bold text-gray-300">Belum ada data pendapatan {periodSub}.</p>
+            <p className="text-sm font-bold text-gray-500">Belum ada data pendapatan {periodSub}.</p>
           </div>
         ) : (
           <ResponsiveContainer width="100%" height={200}>
@@ -200,12 +202,13 @@ export default function AdminDashboard() {
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f0ff" />
               <XAxis
                 dataKey="date"
-                tick={{ fontSize: 10, fill: '#9ca3af', fontWeight: 700 }}
+                tick={{ fontSize: 10, fill: '#6b7280', fontWeight: 700 }}
                 tickFormatter={(v) => format(parseISO(v), 'd MMM', { locale: idLocale })}
               />
               <YAxis
-                tick={{ fontSize: 10, fill: '#9ca3af', fontWeight: 700 }}
-                tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+                tick={{ fontSize: 10, fill: '#6b7280', fontWeight: 700 }}
+                tickFormatter={(v: number) => (v >= 1_000_000 ? `${+(v / 1_000_000).toFixed(1)} jt` : v >= 1000 ? `${+(v / 1000).toFixed(1)} rb` : String(v))}
+                allowDecimals={false}
               />
               <Tooltip
                 formatter={(v: number) => [formatIDR(v), 'Pendapatan']}
@@ -220,30 +223,30 @@ export default function AdminDashboard() {
             </AreaChart>
           </ResponsiveContainer>
         )}
-      </div>
+      </div>}
 
       {/* Pay-at-studio reservations waiting for cash */}
       <div className="bg-white rounded-3xl border-2 border-ink shadow-cartoon overflow-hidden">
         <div className="px-5 md:px-6 py-4 border-b-2 border-ink flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-extrabold text-ink">💵 Menunggu Pembayaran di Studio</p>
-            <p className="text-xs font-semibold text-gray-400">Reservasi bayar di tempat — jadwal belum terkunci sampai dibayar.</p>
+            <p className="text-xs font-semibold text-gray-500">Reservasi bayar di tempat — jadwal belum terkunci sampai dibayar.</p>
           </div>
           <span className="shrink-0 text-xs font-extrabold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 border-2 border-ink">{onsiteBookings.length}</span>
         </div>
         {onsiteBookings.length === 0 ? (
-          <p className="px-6 py-8 text-center text-sm font-bold text-gray-300">Tidak ada reservasi bayar di tempat.</p>
+          <p className="px-6 py-8 text-center text-sm font-bold text-gray-500">Tidak ada reservasi bayar di tempat.</p>
         ) : (
           <div className="divide-y-2 divide-surface-subtle">
             {onsiteBookings.map((b) => (
               <div key={b.id} className="px-5 md:px-6 py-3.5 flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2">
                 <div className="w-28 shrink-0">
                   <p className="text-xs font-extrabold text-ink">{format(parseISO(b.slot.date), 'EEE, d MMM', { locale: idLocale })}</p>
-                  <p className="text-xs font-bold text-gray-400">{b.slot.start_time.slice(0, 5)}{b.end_time ? ` – ${b.end_time}` : ` · ${b.sessions ?? 1} sesi`}</p>
+                  <p className="text-xs font-bold text-gray-500">{b.slot.start_time.slice(0, 5)}{b.end_time ? ` – ${b.end_time}` : ` · ${b.sessions ?? 1} sesi`}</p>
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-extrabold text-ink truncate">{b.customer_name}</p>
-                  <p className="text-xs font-bold text-gray-400 truncate">{(b as any).studio?.name} · {b.customer_phone}</p>
+                  <p className="text-xs font-bold text-gray-500 truncate">{(b as any).studio?.name} · {b.customer_phone}</p>
                 </div>
                 <p className="text-sm font-extrabold text-ink shrink-0">{formatIDR(b.payment?.amount ?? 0)}</p>
                 <button
@@ -264,7 +267,7 @@ export default function AdminDashboard() {
           <p className="text-sm font-extrabold text-ink mb-4">Pendapatan per Studio ({monthLabel})</p>
           <div className="space-y-3">
             {revenueByStudio.map((s) => {
-              const pct = Math.round((s.total / Math.max(1, stats.total_revenue)) * 100)
+              const pct = Math.round((s.total / Math.max(1, stats.total_revenue ?? 0)) * 100)
               return (
                 <div key={s.name}>
                   <div className="flex items-center justify-between gap-3 text-sm mb-1">
@@ -274,7 +277,7 @@ export default function AdminDashboard() {
                   <div className="h-3 rounded-full bg-surface-subtle border-2 border-ink overflow-hidden">
                     <div className="h-full" style={{ width: `${pct}%`, background: s.color || '#7C3AED' }} />
                   </div>
-                  <p className="text-[11px] font-bold text-gray-400 mt-1">{s.sessions} sesi · {pct}%</p>
+                  <p className="text-[11px] font-bold text-gray-500 mt-1">{s.sessions} sesi · {pct}%</p>
                 </div>
               )
             })}
@@ -288,7 +291,7 @@ export default function AdminDashboard() {
           <div className="px-5 md:px-6 py-4 border-b-2 border-ink flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-extrabold text-ink">📜 Aktivitas Terbaru</p>
-              <p className="text-xs font-semibold text-gray-400">Booking, pembayaran, dan perubahan oleh admin/staff.</p>
+              <p className="text-xs font-semibold text-gray-500">Booking, pembayaran, dan perubahan oleh admin/staff.</p>
             </div>
             <Link to="/admin/logs" className="shrink-0 text-xs font-extrabold text-brand-600">Semua log →</Link>
           </div>
@@ -304,7 +307,7 @@ export default function AdminDashboard() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-[10px] font-extrabold text-gray-400 uppercase tracking-widest bg-surface-muted">
+              <tr className="text-left text-[10px] font-extrabold text-gray-500 uppercase tracking-widest bg-surface-muted">
                 <th className="px-6 py-3">Pelanggan</th>
                 <th className="px-6 py-3">Studio</th>
                 <th className="px-6 py-3">Tanggal</th>
@@ -319,7 +322,7 @@ export default function AdminDashboard() {
                   <tr key={b.id} className="hover:bg-surface-muted/60 transition-colors">
                     <td className="px-6 py-4">
                       <p className="font-extrabold text-ink text-sm">{b.customer_name}</p>
-                      <p className="text-xs font-semibold text-gray-400">{b.customer_email}</p>
+                      <p className="text-xs font-semibold text-gray-500">{b.customer_email}</p>
                     </td>
                     <td className="px-6 py-4">
                       <p className="text-sm font-extrabold text-gray-700">{b.studio?.name ?? '—'}</p>
@@ -330,7 +333,7 @@ export default function AdminDashboard() {
                           ? format(parseISO(b.slot.date), 'd MMM yyyy', { locale: idLocale })
                           : '—'}
                       </p>
-                      <p className="text-xs font-semibold text-gray-400">{b.slot?.start_time?.slice(0, 5)}</p>
+                      <p className="text-xs font-semibold text-gray-500">{b.slot?.start_time?.slice(0, 5)}</p>
                     </td>
                     <td className="px-6 py-4 font-extrabold text-ink">
                       {formatIDR(b.payment?.amount ?? 0)}
@@ -341,7 +344,7 @@ export default function AdminDashboard() {
                           {badge.label}
                         </span>
                       ) : (
-                        <span className="text-xs text-gray-400">{b.status}</span>
+                        <span className="text-xs text-gray-500">{b.status}</span>
                       )}
                     </td>
                   </tr>
@@ -350,7 +353,7 @@ export default function AdminDashboard() {
               {recentBookings.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-6 py-12 text-center">
-                    <p className="text-sm font-bold text-gray-300">Belum ada booking.</p>
+                    <p className="text-sm font-bold text-gray-500">Belum ada booking.</p>
                   </td>
                 </tr>
               )}

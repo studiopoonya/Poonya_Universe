@@ -63,7 +63,7 @@ export default function AdminManualQrisCode() {
       <div className="min-h-screen flex flex-col items-center justify-center text-center px-5 py-16">
         <p className="text-xs font-extrabold text-brand-600 uppercase tracking-[0.2em]">Poonya Studio</p>
         {!charge ? (
-          <p className="py-16 text-sm font-bold text-gray-400">{isError ? 'QRIS tidak bisa dimuat. Tutup lalu coba lagi.' : 'Memuat…'}</p>
+          <p className="py-16 text-sm font-bold text-gray-500">{isError ? 'QRIS tidak bisa dimuat. Tutup lalu coba lagi.' : 'Memuat…'}</p>
         ) : (
           <>
             <h1 className="text-xl md:text-2xl font-extrabold text-ink mt-1 mb-5 max-w-xl [overflow-wrap:anywhere]">{charge.note}</h1>

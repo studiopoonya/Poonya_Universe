@@ -17,6 +17,7 @@ interface RecapRow extends Person {
   worked_minutes: number
   late_count: number
   late_minutes: number
+  early_count: number
   izin: number
   sakit: number
   absent: number
@@ -67,7 +68,7 @@ export default function RecapTab() {
             <table className="w-full text-sm font-bold text-ink">
               <thead>
                 <tr className="text-left text-xs text-gray-500 border-b-2 border-ink">
-                  {['Nama', 'Masuk', 'Jam kerja', 'Telat', 'Izin', 'Sakit', 'Tidak hadir', 'Lupa pulang'].map((h) => (
+                  {['Nama', 'Masuk', 'Jam kerja', 'Telat', 'Pulang cepat', 'Izin', 'Sakit', 'Tidak hadir', 'Lupa pulang'].map((h) => (
                     <th key={h} scope="col" className="px-4 py-3 font-extrabold whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -84,6 +85,7 @@ export default function RecapTab() {
                     <td className="px-4 py-3 whitespace-nowrap">
                       {r.late_count ? <>{r.late_count} kali<span className="block text-xs text-gray-500">total {formatMinutes(r.late_minutes)}</span></> : 0}
                     </td>
+                    <td className="px-4 py-3 whitespace-nowrap">{r.early_count ? `${r.early_count} kali` : 0}</td>
                     <td className="px-4 py-3">{r.izin}</td>
                     <td className="px-4 py-3">{r.sakit}</td>
                     <td className={`px-4 py-3 ${r.absent ? 'text-red-600' : ''}`}>{r.absent}</td>
@@ -126,6 +128,7 @@ function MonthModal({ person, month, onClose }: { person: Person; month: string;
                 <span className="flex-1 text-sm font-bold text-gray-600 tabular-nums">
                   {d.record?.clock_in ? `${d.record.clock_in} – ${d.record.clock_out ?? '…'}` : ''}
                   {(d.record?.late_minutes ?? 0) > 0 && <span className="block text-xs text-amber-700">Telat {formatMinutes(d.record!.late_minutes)}</span>}
+                  {(d.record?.early_minutes ?? 0) > 0 && <span className="block text-xs text-amber-700">Pulang cepat {formatMinutes(d.record!.early_minutes)}</span>}
                 </span>
                 <StateBadge state={d.state} />
               </button>

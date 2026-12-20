@@ -18,7 +18,7 @@ class Booking extends Model
     protected $fillable = [
         'user_id', 'studio_id', 'slot_id', 'sessions', 'promo_code_id', 'discount_amount', 'addons_amount', 'reschedule_count', 'order_id', 'status',
         'customer_name', 'customer_email', 'customer_phone',
-        'notes', 'expires_at', 'confirmed_at', 'checked_in_at', 'checked_in_by', 'reminded_at', 'cancelled_at', 'cancelled_by',
+        'notes', 'expires_at', 'confirmed_at', 'checked_in_at', 'checked_in_by', 'reminded_at', 'review_asked_at', 'cancelled_at', 'cancelled_by',
     ];
 
     /** Max consecutive 30-minute sessions in one booking (4 = 2 hours). */
@@ -39,6 +39,7 @@ class Booking extends Model
             'confirmed_at'    => 'datetime',
             'checked_in_at'   => 'datetime',
             'reminded_at'     => 'datetime',
+            'review_asked_at' => 'datetime',
             'cancelled_at'    => 'datetime',
         ];
     }

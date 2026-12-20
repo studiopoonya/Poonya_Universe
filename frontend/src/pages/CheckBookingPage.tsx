@@ -42,7 +42,7 @@ const STATUS_LABEL: Record<LookupResult['status'], { text: string; cls: string }
   expired:   { text: 'Kadaluarsa', cls: 'bg-gray-100 text-gray-500' },
 }
 
-const inputCls = 'w-full px-4 py-3 rounded-xl bg-surface-subtle border border-transparent text-base md:text-sm font-medium text-gray-900 placeholder:text-gray-300 focus:outline-none focus:border-brand-500 focus:bg-white transition-all'
+const inputCls = 'w-full px-4 py-3 rounded-xl bg-white border-2 border-ink text-base md:text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 transition-all'
 
 /** Customer self-service: find a booking by Order ID + email, reschedule it once, or cancel it. */
 export default function CheckBookingPage() {
@@ -105,7 +105,7 @@ export default function CheckBookingPage() {
       <div className="w-full max-w-2xl">
         <div className="text-center mb-6">
           <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">Cek Booking</h1>
-          <p className="text-sm text-gray-400 font-semibold mt-1">Lihat status, ubah jadwal, atau batalkan booking kamu.</p>
+          <p className="text-sm text-gray-500 font-semibold mt-1">Lihat status, ubah jadwal, atau batalkan booking kamu.</p>
         </div>
 
         <div className="bg-white rounded-3xl border-2 border-ink shadow-cartoon-lg p-5 md:p-8">
@@ -128,7 +128,7 @@ export default function CheckBookingPage() {
                   <input required type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@gmail.com" className={inputCls} />
                 </div>
                 <PrimaryButton type="submit" loading={loading}>Cari Booking</PrimaryButton>
-                <p className="text-xs text-gray-400 text-center">Order ID ada di email konfirmasi booking.</p>
+                <p className="text-xs text-gray-500 text-center">Order ID ada di email konfirmasi booking.</p>
               </form>
 
               {booking && (
@@ -154,7 +154,7 @@ export default function CheckBookingPage() {
                       ['Order ID', booking.order_id],
                     ].map(([label, value]) => value && (
                       <div key={label} className="flex justify-between items-start gap-4 py-2.5 border-b border-white last:border-0">
-                        <span className="text-sm text-gray-400 shrink-0">{label}</span>
+                        <span className="text-sm text-gray-500 shrink-0">{label}</span>
                         <span className="text-sm font-semibold text-gray-900 text-right min-w-0 [overflow-wrap:anywhere]">{value}</span>
                       </div>
                     ))}
@@ -176,7 +176,7 @@ export default function CheckBookingPage() {
                     <p className="text-xs font-semibold text-green-600 mb-3">✓ Refund sudah dikembalikan.</p>
                   )}
                   {booking.reschedule_error ? (
-                    booking.status === 'confirmed' && <p className="text-xs font-semibold text-gray-400">{booking.reschedule_error}</p>
+                    booking.status === 'confirmed' && <p className="text-xs font-semibold text-gray-500">{booking.reschedule_error}</p>
                   ) : (
                     <PrimaryButton variant="ghost" className="w-full" onClick={() => setPicking(true)}>
                       📅 Ubah Jadwal
@@ -228,7 +228,7 @@ export default function CheckBookingPage() {
                           </div>
                         </div>
                       )}
-                      <p className="text-[11px] font-semibold text-gray-400 text-center mt-2 leading-relaxed">{booking.cancellation_policy}</p>
+                      <p className="text-[11px] font-semibold text-gray-500 text-center mt-2 leading-relaxed">{booking.cancellation_policy}</p>
                     </div>
                   )}
                 </motion.div>

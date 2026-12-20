@@ -6,7 +6,7 @@ import toast from 'react-hot-toast'
 import api from '@/lib/axios'
 
 const card = 'bg-white rounded-3xl border-2 border-ink shadow-cartoon p-5 md:p-6'
-const inputCls = 'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-300 bg-white shadow-cartoon-sm focus:outline-none'
+const inputCls = 'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-400 bg-white shadow-cartoon-sm focus:outline-none'
 const btnPrimary = 'w-full py-3 rounded-2xl bg-brand-500 text-white text-sm font-extrabold border-2 border-ink shadow-cartoon-sm disabled:opacity-50'
 
 /** Per-account security: turn two-factor login (authenticator app) on or off. */
@@ -58,7 +58,7 @@ export default function AdminSecurity() {
     <div className="max-w-xl space-y-5">
       <div>
         <h1 className="text-2xl font-extrabold text-ink">Keamanan Akun</h1>
-        <p className="text-sm font-semibold text-gray-400 mt-0.5">{me?.email}</p>
+        <p className="text-sm font-semibold text-gray-500 mt-0.5">{me?.email}</p>
       </div>
 
       {recovery && (
@@ -88,7 +88,7 @@ export default function AdminSecurity() {
           </div>
           <div>
             <p className="font-extrabold text-ink">Verifikasi 2 Langkah</p>
-            <p className="text-xs font-semibold text-gray-400">
+            <p className="text-xs font-semibold text-gray-500">
               {me?.two_factor_enabled
                 ? 'Aktif — login butuh kode dari aplikasi authenticator.'
                 : 'Lindungi akun dengan kode dari Google Authenticator / Authy saat login.'}

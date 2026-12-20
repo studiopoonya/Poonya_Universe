@@ -20,14 +20,14 @@ interface Saved {
 }
 
 const card = 'bg-white rounded-3xl border-2 border-ink shadow-cartoon p-5 md:p-6'
-const inputCls = 'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm font-mono'
+const inputCls = 'w-full px-4 py-3 rounded-2xl border-2 border-ink text-sm font-semibold text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 shadow-cartoon-sm font-mono'
 
 function Field({ label, hint, children }: { label: string; hint?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div>
       <label className="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1.5">{label}</label>
       {children}
-      {hint && <p className="text-xs font-semibold text-gray-400 mt-1.5">{hint}</p>}
+      {hint && <p className="text-xs font-semibold text-gray-500 mt-1.5">{hint}</p>}
     </div>
   )
 }
@@ -111,7 +111,7 @@ export default function AdminSettings() {
     <div className="max-w-2xl space-y-5">
       <div>
         <h1 className="text-2xl font-extrabold text-ink">Pengaturan</h1>
-        <p className="text-sm font-semibold text-gray-400 mt-0.5">Payment gateway untuk pembayaran online customer.</p>
+        <p className="text-sm font-semibold text-gray-500 mt-0.5">Pembayaran online, aturan refund, dan peringatan error.</p>
       </div>
 
       {isLoading || !saved ? (
@@ -120,7 +120,7 @@ export default function AdminSettings() {
         <>
           {/* Which gateway customers pay through */}
           <div className={card}>
-            <p className="text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-3">Payment Gateway Aktif</p>
+            <p className="text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-3">Customer bayar lewat</p>
             <div className="grid grid-cols-2 gap-3">
               {([
                 { id: 'midtrans', name: 'Midtrans', logo: 'MT', bg: 'bg-[#003d79]', desc: 'Popup di halaman (Snap)' },
@@ -135,21 +135,22 @@ export default function AdminSettings() {
                     <div className={`w-10 h-10 shrink-0 rounded-xl ${g.bg} border-2 border-ink grid place-items-center text-white text-xs font-extrabold`}>{g.logo}</div>
                     <div className="min-w-0">
                       <p className="font-extrabold text-ink">{g.name}</p>
-                      <p className="text-[11px] font-semibold text-gray-400">{g.desc}</p>
+                      <p className="text-[11px] font-semibold text-gray-500">{g.desc}</p>
                     </div>
                   </div>
-                  {gateway === g.id && <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-500 mt-2">✓ Dipakai customer</p>}
+                  {saved.payment_gateway === g.id ? <p className="text-xs font-extrabold text-green-700 mt-2">✓ Dipakai customer sekarang</p>
+                    : gateway === g.id && <p className="text-xs font-extrabold text-amber-700 mt-2">Belum aktif. Klik simpan di bawah.</p>}
                 </button>
               ))}
             </div>
-            <p className="text-xs font-semibold text-gray-400 mt-3">Keduanya mendukung QRIS, e-wallet (GoPay, OVO, DANA, ShopeePay), transfer bank / VA, dan kartu.</p>
+            <p className="text-xs font-semibold text-gray-500 mt-3">Keduanya mendukung QRIS, e-wallet (GoPay, OVO, DANA, ShopeePay), transfer bank / VA, dan kartu.</p>
           </div>
 
           {gateway === 'midtrans' ? (
             <div className={`${card} space-y-5`}>
               <p className="font-extrabold text-ink">Midtrans</p>
 
-              <Field label="Environment">
+              <Field label="Mode">
                 <div className="flex items-center gap-4 mt-1">
                   <button
                     type="button" onClick={() => setIsProd((p) => !p)} aria-label="Ganti environment"
@@ -158,8 +159,8 @@ export default function AdminSettings() {
                     <span className={`inline-block h-4 w-4 transform rounded-full bg-white border-2 border-ink transition-transform ${isProd ? 'translate-x-6' : 'translate-x-1'}`} />
                   </button>
                   <div>
-                    <span className={`text-sm font-extrabold ${isProd ? 'text-green-600' : 'text-amber-600'}`}>{isProd ? 'Production' : 'Sandbox'}</span>
-                    <p className="text-xs font-semibold text-gray-400">{isProd ? 'Transaksi nyata — pakai key Production' : 'Mode testing — pakai key Sandbox'}</p>
+                    <span className={`text-sm font-extrabold ${isProd ? 'text-green-600' : 'text-amber-600'}`}>{isProd ? 'Uang asli (Production)' : 'Uji coba (Sandbox)'}</span>
+                    <p className="text-xs font-semibold text-gray-500">{isProd ? 'Customer benar-benar membayar. Pakai key Production.' : 'Tidak ada uang yang masuk. Pakai key Sandbox.'}</p>
                   </div>
                 </div>
               </Field>
@@ -209,7 +210,7 @@ export default function AdminSettings() {
             className="w-full flex items-center justify-center gap-2 py-3.5 bg-brand-500 text-white font-extrabold text-sm rounded-2xl border-2 border-ink shadow-cartoon hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-cartoon-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-100"
           >
             <Settings2 className="w-4 h-4" strokeWidth={2.5} />
-            {save.isPending ? 'Menyimpan…' : 'Simpan Pengaturan'}
+            {save.isPending ? 'Menyimpan…' : 'Simpan Pembayaran'}
           </button>
 
           <PaymentTestCard gatewayLabel={saved.payment_gateway === 'xendit' ? 'Xendit' : 'Midtrans'} />

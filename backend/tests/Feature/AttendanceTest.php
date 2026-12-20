@@ -69,6 +69,33 @@ class AttendanceTest extends TestCase
         $this->asUser($this->staff(['bookings']))->getJson("/api/admin/attendance/records/{$a->id}/photo/in")->assertForbidden();
     }
 
+    public function test_clocking_in_well_before_the_shift_records_the_real_time(): void
+    {
+        $e = $this->employee();
+        $this->goTo('2027-01-04 07:30');
+        $this->clock($e, 'in')->assertOk()->assertJson(['time' => '07:30', 'late_minutes' => 0]);
+        $this->asUser($this->admin())->getJson('/api/admin/attendance/day')->assertOk()
+            ->assertJsonPath('employees.0.state', 'working')->assertJsonPath('employees.0.record.clock_in', '07:30')
+            ->assertJsonPath('employees.0.record.photo_in', true);
+    }
+
+    public function test_coming_early_does_not_move_the_end_of_the_shift(): void
+    {
+        $e = $this->employee();
+        $this->goTo('2027-01-04 07:30');
+        $this->clock($e, 'in')->assertOk();
+        $this->goTo('2027-01-04 17:30');
+        $this->clock($e, 'out')->assertOk()->assertJson(['worked_minutes' => 600]); // counted from 07:30
+        $this->asUser($this->admin())->getJson('/api/admin/attendance/day')->assertJsonPath('employees.0.record.early_minutes', 30);
+        $this->getJson('/api/admin/attendance/recap?month=2027-01')->assertJsonPath('employees.0.early_count', 1);
+
+        // A shift that ends after midnight
+        $night = $this->employee(['name' => 'Malam', 'schedule' => [1 => ['start' => '17:00', 'end' => '01:00']]]);
+        $row   = fn (string $out) => new Attendance(['date' => '2027-01-04', 'scheduled_start' => '17:00', 'scheduled_end' => '01:00', 'clock_out_at' => $out, 'employee_id' => $night->id]);
+        $this->assertSame(60, $row('2027-01-05 00:00')->earlyLeaveMinutes());
+        $this->assertSame(0, $row('2027-01-05 01:05')->earlyLeaveMinutes());
+    }
+
     public function test_only_a_registered_tablet_gets_in(): void
     {
         $e = $this->employee();
@@ -176,7 +203,7 @@ class AttendanceTest extends TestCase
         $this->clock($e, 'in')->assertOk(); // PIN kept when left empty
 
         $csv = $this->asUser($this->admin())->get('/api/admin/attendance/recap/export?month=2027-01')->assertOk()->streamedContent();
-        $this->assertStringContainsString('Sari;;2;8:00;1;20;0;1;2;0', $csv);
+        $this->assertStringContainsString('Sari;;2;8:00;1;20;0;0;1;2;0', $csv);
         $this->assertStringContainsString('2027-01-05;Sakit', $csv);
 
         $this->assertCount(11, $this->getJson("/api/admin/attendance/employees/{$e->id}/month?month=2027-01")->json('days'));

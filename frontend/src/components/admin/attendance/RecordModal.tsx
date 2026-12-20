@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
+import { Camera } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '@/lib/axios'
-import { BTN, INPUT, LABEL, Modal, Selfie, errorText, formatMinutes, type DayRow, type Person } from './shared'
+import { BTN, INPUT, LABEL, Modal, Selfie, StateBadge, errorText, formatMinutes, type DayRow, type Person } from './shared'
 
 type Status = 'present' | 'izin' | 'sakit' | 'absent'
 
@@ -20,11 +21,27 @@ export default function RecordModal({ person, date, today, row, onClose }: { per
   const qc = useQueryClient()
   const r  = row.record
   const isFuture = date > today // only leave can be noted ahead
-  const [status, setStatus]     = useState<Status>(
-    row.state === 'izin' || row.state === 'sakit' || row.state === 'absent' ? row.state : isFuture ? 'izin' : 'present')
+  const recorded: Status =
+    row.state === 'izin' || row.state === 'sakit' || row.state === 'absent' ? row.state : isFuture ? 'izin' : 'present'
+  const [editing, setEditing]   = useState(isFuture)
+  const [status, setStatus]     = useState<Status>(recorded)
   const [clockIn, setClockIn]   = useState(r?.clock_in ?? '')
   const [clockOut, setClockOut] = useState(r?.clock_out ?? '')
   const [note, setNote]         = useState(r?.note ?? '')
+
+  // Also while empty, so it's clear where the selfies will appear
+  const showSelfies = !!(r?.photo_in || r?.photo_out) || ((editing ? status : recorded) === 'present' && !isFuture)
+
+  const canClock = date === today && recorded !== 'izin' && recorded !== 'sakit' && !r?.clock_out
+
+  // Start from what is recorded now: the person may have clocked in while this was open
+  const startEditing = () => {
+    setStatus(recorded)
+    setClockIn(r?.clock_in ?? '')
+    setClockOut(r?.clock_out ?? '')
+    setNote(r?.note ?? '')
+    setEditing(true)
+  }
 
   const save = useMutation({
     mutationFn: () => api.put(`/admin/attendance/employees/${person.id}/record`, {
@@ -46,25 +63,55 @@ export default function RecordModal({ person, date, today, row, onClose }: { per
         {format(parseISO(date), 'EEEE, d MMMM yyyy', { locale: idLocale })}
         {row.shift ? `, jadwal ${row.shift.start} – ${row.shift.end}` : ', tidak ada jadwal'}
       </p>
-      {r && (r.late_minutes > 0 || r.worked_minutes !== null) && (
+      {r && (r.late_minutes > 0 || r.early_minutes > 0 || r.worked_minutes !== null) && (
         <p className="text-sm font-bold text-gray-600">
-          {[r.worked_minutes !== null && `Kerja ${formatMinutes(r.worked_minutes)}`, r.late_minutes > 0 && `telat ${formatMinutes(r.late_minutes)}`].filter(Boolean).join(', ')}
+          {[r.worked_minutes !== null && `Kerja ${formatMinutes(r.worked_minutes)}`, r.late_minutes > 0 && `telat ${formatMinutes(r.late_minutes)}`, r.early_minutes > 0 && `pulang cepat ${formatMinutes(r.early_minutes)}`].filter(Boolean).join(', ')}
         </p>
       )}
       {r?.edited_by && <p className="text-xs font-bold text-gray-500 mt-1">Terakhir dikoreksi oleh {r.edited_by}</p>}
 
-      {r && (r.photo_in || r.photo_out) && (
+      {showSelfies && (
         <div className="grid grid-cols-2 gap-3 mt-4">
-          {(['in', 'out'] as const).map((w) => (w === 'in' ? r.photo_in : r.photo_out) && (
-            <figure key={w}>
-              <Selfie recordId={r.id} which={w} className="w-full aspect-[4/3] rounded-xl border-2 border-ink" />
-              <figcaption className="text-xs font-bold text-gray-600 mt-1">{w === 'in' ? `Masuk ${r.clock_in ?? ''}` : `Pulang ${r.clock_out ?? ''}`}</figcaption>
-            </figure>
-          ))}
+          {(['in', 'out'] as const).map((w) => {
+            const time  = (w === 'in' ? r?.clock_in : r?.clock_out) ?? null
+            const photo = w === 'in' ? r?.photo_in : r?.photo_out
+            return (
+              <figure key={w}>
+                {r && photo ? (
+                  <Selfie recordId={r.id} which={w} className="w-full aspect-[4/3] rounded-xl border-2 border-ink" />
+                ) : (
+                  <div className="w-full aspect-[4/3] rounded-xl border-2 border-dashed border-ink/30 bg-surface-subtle flex flex-col items-center justify-center gap-1.5 p-2 text-center">
+                    <Camera className="w-6 h-6 text-gray-500" strokeWidth={2.5} />
+                    <span className="text-xs font-bold text-gray-500">{time ? 'Tidak ada selfie' : 'Belum absen'}</span>
+                  </div>
+                )}
+                <figcaption className="flex items-baseline justify-between gap-2 mt-1.5">
+                  <span className="text-sm font-bold text-gray-600">{w === 'in' ? 'Masuk' : 'Pulang'}</span>
+                  <span className="text-lg font-extrabold text-ink tabular-nums">{time ?? '--:--'}</span>
+                </figcaption>
+              </figure>
+            )
+          })}
         </div>
       )}
 
-      <form onSubmit={(e) => { e.preventDefault(); save.mutate() }} className="mt-5 space-y-4">
+      {!editing && (
+        <div className="mt-5 space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <StateBadge state={row.state} />
+            {r?.note && <span className="text-sm font-bold text-gray-600 [overflow-wrap:anywhere]">{r.note}</span>}
+          </div>
+          {canClock && (
+            <>
+              <p className="text-sm font-semibold text-gray-600">Staff bisa absen jam berapa pun di halaman absen. Selfie dan jamnya terisi otomatis di sini.</p>
+              <a href="/absen" target="_blank" rel="noreferrer" className={`${BTN} block text-center w-full py-3 bg-brand-500 text-white`}>Buka halaman absen</a>
+            </>
+          )}
+          <button type="button" onClick={startEditing} className={`${BTN} w-full py-3 bg-white text-ink`}>Koreksi jam atau catat izin</button>
+        </div>
+      )}
+
+      {editing && <form onSubmit={(e) => { e.preventDefault(); save.mutate() }} className="mt-5 space-y-4">
         <div className="grid grid-cols-2 gap-2">
           {STATUSES.filter((s) => !isFuture || s.value === 'izin' || s.value === 'sakit').map((s) => (
             <button
@@ -95,7 +142,7 @@ export default function RecordModal({ person, date, today, row, onClose }: { per
         <button type="submit" disabled={save.isPending} className={`${BTN} w-full py-3 bg-brand-500 text-white`}>
           {save.isPending ? 'Menyimpan…' : 'Simpan koreksi'}
         </button>
-      </form>
+      </form>}
     </Modal>
   )
 }

@@ -13,6 +13,8 @@ export interface AttendanceRecord {
   photo_in: boolean
   photo_out: boolean
   late_minutes: number
+  /** Minutes clocked out before the shift ended */
+  early_minutes: number
   worked_minutes: number | null
   note: string | null
   /** Admin who filled in or corrected this day by hand */
@@ -33,7 +35,7 @@ const STATE: Record<DayState, { label: string; cls: string }> = {
   sakit:        { label: 'Sakit',              cls: 'bg-sky-50 text-sky-700 border-sky-300' },
   absent:       { label: 'Tidak hadir',        cls: 'bg-red-50 text-red-600 border-red-300' },
   late_missing: { label: 'Belum datang',       cls: 'bg-red-50 text-red-600 border-red-300' },
-  waiting:      { label: 'Belum jam masuk',    cls: 'bg-gray-100 text-gray-500 border-gray-200' },
+  waiting:      { label: 'Belum absen',    cls: 'bg-gray-100 text-gray-500 border-gray-200' },
   off:          { label: 'Libur',              cls: 'bg-gray-100 text-gray-500 border-gray-200' },
 }
 
@@ -52,7 +54,7 @@ export function formatMinutes(m: number): string {
 
 export const errorText = (err: any, fallback: string): string => err?.response?.data?.message ?? fallback
 
-export const INPUT = 'w-full px-3 py-2.5 rounded-xl border-2 border-ink text-base font-semibold text-ink bg-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30'
+export const INPUT = 'w-full px-3 py-2.5 rounded-xl border-2 border-ink text-base font-semibold text-ink bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30'
 export const LABEL = 'block text-sm font-extrabold text-ink mb-1'
 export const BTN = 'px-4 py-2.5 rounded-2xl border-2 border-ink text-sm font-extrabold shadow-cartoon-sm disabled:opacity-50 whitespace-nowrap'
 

@@ -122,10 +122,10 @@ export default function NotificationBell({ align = 'right' }: { align?: 'left' |
           >
             <div className="px-5 py-3.5 border-b-2 border-ink flex items-center justify-between">
               <p className="text-sm font-extrabold text-ink">Notifikasi</p>
-              <span className="text-[11px] font-bold text-gray-400">diperbarui otomatis</span>
+              <span className="text-[11px] font-bold text-gray-500">diperbarui otomatis</span>
             </div>
             {data.items.length === 0 ? (
-              <p className="px-5 py-10 text-center text-sm font-bold text-gray-300">Belum ada notifikasi.</p>
+              <p className="px-5 py-10 text-center text-sm font-bold text-gray-500">Belum ada notifikasi.</p>
             ) : (
               <ul className="max-h-[60vh] overflow-y-auto divide-y-2 divide-surface-subtle">
                 {data.items.map((n) => {
@@ -138,7 +138,7 @@ export default function NotificationBell({ align = 'right' }: { align?: 'left' |
                           {n.unread && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" aria-label="baru" />}
                         </p>
                         <p className="text-xs font-semibold text-gray-500 [overflow-wrap:anywhere]">{n.description}</p>
-                        <p className="text-[11px] font-bold text-gray-400 mt-0.5">{formatDistanceToNow(parseISO(n.created_at), { addSuffix: true, locale: idLocale })}</p>
+                        <p className="text-[11px] font-bold text-gray-500 mt-0.5">{formatDistanceToNow(parseISO(n.created_at), { addSuffix: true, locale: idLocale })}</p>
                       </div>
                     </div>
                   )

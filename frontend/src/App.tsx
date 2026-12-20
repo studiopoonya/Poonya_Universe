@@ -26,6 +26,7 @@ const AdminAddons    = lazy(() => import('@/pages/admin/AdminAddons'))
 const AdminManualQris = lazy(() => import('@/pages/admin/AdminManualQris'))
 const AdminManualQrisCode = lazy(() => import('@/pages/admin/AdminManualQrisCode'))
 const AdminTransactions = lazy(() => import('@/pages/admin/AdminTransactions'))
+const AdminReview    = lazy(() => import('@/pages/admin/AdminReview'))
 const AdminAttendance = lazy(() => import('@/pages/admin/AdminAttendance'))
 const AttendanceKioskPage = lazy(() => import('@/pages/AttendanceKioskPage'))
 const AdminReports   = lazy(() => import('@/pages/admin/AdminReports'))
@@ -92,6 +93,7 @@ export default function App() {
             <Route path="qris"          element={<AdminManualQris />} />
             <Route path="transactions"  element={<AdminTransactions />} />
             <Route path="reports"       element={<AdminReports />} />
+            <Route path="review"        element={<AdminReview />} />
             <Route path="attendance"    element={<AdminAttendance />} />
             <Route path="logs"          element={<AdminActivity />} />
             <Route path="backup"        element={<AdminBackup />} />

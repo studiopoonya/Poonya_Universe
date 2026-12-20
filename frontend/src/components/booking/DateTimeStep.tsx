@@ -71,7 +71,7 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
   return (
     <div>
       <h2 className="text-xl md:text-2xl font-extrabold text-ink mb-1">{photobox ? 'Pilih Hari & Jam Datang 📅' : 'Pilih Tanggal & Waktu 📅'}</h2>
-      <p className="text-sm text-gray-400 font-semibold mb-5">
+      <p className="text-sm text-gray-500 font-semibold mb-5">
         {photobox ? 'Datang di jam yang kamu pilih, lalu foto sebanyak sesi yang kamu beli.' : 'Setiap sesi adalah booth pribadi untukmu.'}
       </p>
 
@@ -134,7 +134,7 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
       {/* Selected date label */}
       <div className="flex items-center gap-2 mb-3">
         <div className="h-px flex-1 bg-ink/10" />
-        <p className="text-[11px] font-extrabold text-gray-400 uppercase tracking-wider">
+        <p className="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider">
           {format(date, 'EEEE, d MMMM yyyy', { locale: idLocale })}
         </p>
         <div className="h-px flex-1 bg-ink/10" />
@@ -148,8 +148,8 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
       ) : photobox ? (
         <div className="mb-4 flex items-center justify-between gap-3 bg-white border-2 border-ink rounded-2xl px-4 py-3 shadow-cartoon-sm">
           <div>
-            <p className="text-[11px] font-extrabold text-gray-400 uppercase tracking-wider">Jumlah sesi</p>
-            <p className="text-xs font-semibold text-gray-400">1 sesi = 1× foto photobox</p>
+            <p className="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider">Jumlah sesi</p>
+            <p className="text-xs font-semibold text-gray-500">1 sesi = 1× foto photobox</p>
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -167,7 +167,7 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
         </div>
       ) : (
         <div className="mb-4">
-          <p className="text-[11px] font-extrabold text-gray-400 uppercase tracking-wider mb-2">Durasi</p>
+          <p className="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider mb-2">Durasi</p>
           <div className="grid grid-cols-4 gap-2">
             {SESSION_OPTIONS.map((o) => (
               <button
@@ -179,7 +179,7 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
                 }`}
               >
                 {o.label}
-                <span className={`block text-[10px] font-bold ${sessions === o.sessions ? 'text-white/60' : 'text-gray-400'}`}>
+                <span className={`block text-[10px] font-bold ${sessions === o.sessions ? 'text-white/60' : 'text-gray-500'}`}>
                   {o.sessions} sesi
                 </span>
               </button>
@@ -201,7 +201,7 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
             : slots.length === 0
               ? (
                 <div className="col-span-full text-center py-8 bg-white rounded-2xl border-2 border-ink shadow-cartoon-sm">
-                  <p className="text-sm font-bold text-gray-400">😴 Tidak ada slot tersedia.</p>
+                  <p className="text-sm font-bold text-gray-500">😴 Tidak ada slot tersedia.</p>
                 </div>
               )
               : slots.map((s: Slot, i: number) => {
@@ -223,15 +223,15 @@ export default function DateTimeStep({ studioId, onNext, onBack, initialSlotId, 
                         : inRun
                           ? 'bg-brand-100 text-brand-600 border-brand-500'
                           : !s.is_available
-                            ? 'bg-gray-50 text-gray-300 cursor-not-allowed line-through border-gray-200'
+                            ? 'bg-gray-50 text-gray-500 cursor-not-allowed line-through border-gray-200'
                             : !canStart
-                              ? 'bg-white text-gray-300 cursor-not-allowed border-gray-200'
+                              ? 'bg-white text-gray-500 cursor-not-allowed border-gray-200'
                               : 'bg-white text-ink border-ink shadow-cartoon-sm hover:shadow-cartoon hover:-translate-x-0.5 hover:-translate-y-0.5'}
                     `}
                   >
                     {s.start_time.slice(0, 5)}
                     {photobox && (
-                      <span className={`block text-[10px] font-bold no-underline ${isStart ? 'text-white/70' : 'text-gray-400'}`}>
+                      <span className={`block text-[10px] font-bold no-underline ${isStart ? 'text-white/70' : 'text-gray-500'}`}>
                         {s.is_available ? `sisa ${s.remaining}` : 'penuh'}
                       </span>
                     )}

@@ -1,5 +1,6 @@
 import PageFallback from '@/components/ui/PageFallback'
 import { Suspense, useState, useEffect } from 'react'
+import { ConfirmHost } from '@/components/ui/ConfirmDialog'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -22,6 +23,7 @@ import {
   ArrowLeftRight,
   ScrollText,
   UserCheck,
+  Star,
   DatabaseBackup,
 } from 'lucide-react'
 import api from '@/lib/axios'
@@ -34,7 +36,7 @@ const NAV_GROUPS = ['Utama', 'Studio & Penjualan', 'Sistem'] as const
 const NAV_ITEMS = [
   // Utama: what's used every day
   { group: 'Utama',              to: '/admin',          label: 'Dashboard',        icon: LayoutDashboard, end: true, permission: 'dashboard', adminOnly: false },
-  { group: 'Utama',              to: '/admin/bookings', label: 'Bookings',         icon: CalendarCheck,   permission: 'bookings',  adminOnly: false },
+  { group: 'Utama',              to: '/admin/bookings', label: 'Booking',          icon: CalendarCheck,   permission: 'bookings',  adminOnly: false },
   { group: 'Utama',              to: '/admin/qris',     label: 'QRIS Manual',      icon: QrCode,          permission: 'manual_qris',  adminOnly: false },
   { group: 'Utama',              to: '/admin/transactions', label: 'Transaksi',    icon: ArrowLeftRight,  permission: 'transactions', adminOnly: false },
   { group: 'Utama',              to: '/admin/reports',  label: 'Laporan',          icon: PieChart,        permission: 'reports',   adminOnly: false },
@@ -44,10 +46,11 @@ const NAV_ITEMS = [
   { group: 'Studio & Penjualan', to: '/admin/schedule', label: 'Jadwal',           icon: CalendarClock,   permission: 'studios',   adminOnly: false },
   { group: 'Studio & Penjualan', to: '/admin/addons',   label: 'Add-on',           icon: PackagePlus,     permission: 'studios',   adminOnly: false },
   { group: 'Studio & Penjualan', to: '/admin/promos',   label: 'Promo & Referral', icon: Ticket,          permission: 'promos',    adminOnly: false },
+  { group: 'Studio & Penjualan', to: '/admin/review',   label: 'Review Bisnis',    icon: Star,            permission: 'review',    adminOnly: true  },
   // Setup and health of the system
-  { group: 'Sistem',             to: '/admin/settings', label: 'Settings',         icon: Settings2,       permission: 'settings',  adminOnly: false },
+  { group: 'Sistem',             to: '/admin/settings', label: 'Pengaturan',        icon: Settings2,       permission: 'settings',  adminOnly: false },
   { group: 'Sistem',             to: '/admin/email',    label: 'Email',            icon: Mail,            permission: 'email',     adminOnly: true  },
-  { group: 'Sistem',             to: '/admin/accounts', label: 'Accounts',         icon: Users,           permission: 'accounts',  adminOnly: true  },
+  { group: 'Sistem',             to: '/admin/accounts', label: 'Akun',             icon: Users,           permission: 'accounts',  adminOnly: true  },
   { group: 'Sistem',             to: '/admin/backup',   label: 'Backup & Status',  icon: DatabaseBackup,  permission: 'backup',    adminOnly: true  },
   { group: 'Sistem',             to: '/admin/logs',     label: 'Log Sistem',       icon: ScrollText,      permission: 'logs',      adminOnly: true  },
 ]
@@ -96,7 +99,7 @@ export default function AdminLayout() {
     await api.post('/auth/logout').catch(() => {})
     localStorage.removeItem('token')
     localStorage.removeItem('user')
-    toast.success('Logged out!')
+    toast.success('Berhasil logout.')
     navigate('/admin/login')
   }
 
@@ -145,7 +148,7 @@ export default function AdminLayout() {
         {/* Logo */}
         <div className="px-5 py-5 border-b-3 border-ink flex items-center justify-between">
           {logo}
-          <button onClick={() => setMenuOpen(false)} aria-label="Tutup menu" className="md:hidden text-gray-400 hover:text-ink">
+          <button onClick={() => setMenuOpen(false)} aria-label="Tutup menu" className="md:hidden text-gray-500 hover:text-ink">
             <X className="w-5 h-5" strokeWidth={2.5} />
           </button>
         </div>
@@ -157,7 +160,7 @@ export default function AdminLayout() {
             if (items.length === 0) return null
             return (
               <div key={group} className="mb-2 last:mb-0">
-                <p className="px-4 pt-1 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-gray-300">{group}</p>
+                <p className="px-4 pt-1 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-gray-500">{group}</p>
                 <div className="space-y-0.5">
                   {items.map((item) => {
                     const Icon = item.icon
@@ -170,7 +173,7 @@ export default function AdminLayout() {
                           `flex items-center gap-3 px-4 py-2 rounded-2xl text-sm font-extrabold transition-all duration-100 border-2
                            ${isActive
                              ? 'bg-brand-500 text-white border-ink shadow-cartoon-sm -translate-x-0.5 -translate-y-0.5'
-                             : 'text-gray-400 border-transparent hover:bg-surface-subtle hover:text-ink hover:border-ink hover:shadow-cartoon-sm'}`
+                             : 'text-gray-500 border-transparent hover:bg-surface-subtle hover:text-ink hover:border-ink hover:shadow-cartoon-sm'}`
                         }
                       >
                         <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={2.5} />
@@ -190,7 +193,7 @@ export default function AdminLayout() {
             to="/admin/security"
             className={({ isActive }) =>
               `w-full flex items-center gap-3 px-4 py-2 rounded-2xl text-sm font-extrabold border-2 transition-all duration-100
-               ${isActive ? 'bg-brand-500 text-white border-ink shadow-cartoon-sm' : 'text-gray-400 border-transparent hover:bg-surface-subtle hover:text-ink'}`
+               ${isActive ? 'bg-brand-500 text-white border-ink shadow-cartoon-sm' : 'text-gray-500 border-transparent hover:bg-surface-subtle hover:text-ink'}`
             }
           >
             <KeyRound className="w-[18px] h-[18px] shrink-0" strokeWidth={2.5} />
@@ -198,7 +201,7 @@ export default function AdminLayout() {
           </NavLink>
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-2 rounded-2xl text-sm font-extrabold text-gray-400 border-2 border-transparent hover:bg-rose-50 hover:text-rose-500 hover:border-rose-300 hover:shadow-[3px_3px_0_#fca5a5] transition-all duration-100"
+            className="w-full flex items-center gap-3 px-4 py-2 rounded-2xl text-sm font-extrabold text-gray-500 border-2 border-transparent hover:bg-rose-50 hover:text-rose-500 hover:border-rose-300 hover:shadow-[3px_3px_0_#fca5a5] transition-all duration-100"
           >
             <LogOut className="w-[18px] h-[18px] shrink-0" strokeWidth={2.5} />
             Logout
@@ -220,7 +223,7 @@ export default function AdminLayout() {
                 <ShieldOff className="w-6 h-6 text-rose-500" strokeWidth={2.5} />
               </div>
               <h1 className="text-xl font-extrabold text-ink mb-1">Tidak Punya Akses</h1>
-              <p className="text-sm font-semibold text-gray-400 mb-6">
+              <p className="text-sm font-semibold text-gray-500 mb-6">
                 Akun kamu belum diberi akses ke halaman ini. Hubungi admin untuk membukanya.
               </p>
               <NavLink
@@ -235,6 +238,7 @@ export default function AdminLayout() {
           )}
         </div>
       </main>
+      <ConfirmHost />
     </div>
   )
 }

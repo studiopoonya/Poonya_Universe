@@ -26,7 +26,7 @@ const MAX_LINES = 3
 
 /** Look of one booking line: used ones fade out, unpaid ones are tinted. */
 const lineCls = (b: CalendarBooking) =>
-  b.checked_in ? 'text-gray-400 line-through decoration-gray-300'
+  b.checked_in ? 'text-gray-500 line-through decoration-gray-300'
     : b.status === 'pending' ? 'text-amber-600'
     : b.status === 'onsite' ? 'text-sky-600'
     : 'text-ink'
@@ -63,7 +63,7 @@ export default function BookingCalendar({ onPickDay }: { onPickDay: (date: strin
         </button>
         <div className="text-center">
           <p className="text-sm font-extrabold text-ink uppercase tracking-widest">{format(month, 'MMMM yyyy', { locale: idLocale })}</p>
-          <p className="text-[11px] font-bold text-gray-400">
+          <p className="text-[11px] font-bold text-gray-500">
             {isLoading ? 'Memuat…' : `${data.length} booking aktif`}{isFetching && !isLoading ? ' · memperbarui…' : ''}
           </p>
         </div>
@@ -82,7 +82,7 @@ export default function BookingCalendar({ onPickDay }: { onPickDay: (date: strin
       {/* weekday header */}
       <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-1">
         {WEEKDAYS.map((w) => (
-          <p key={w} className="text-center text-[10px] font-extrabold uppercase tracking-wider text-gray-400">{w}</p>
+          <p key={w} className="text-center text-[10px] font-extrabold uppercase tracking-wider text-gray-500">{w}</p>
         ))}
       </div>
 
@@ -140,7 +140,7 @@ export default function BookingCalendar({ onPickDay }: { onPickDay: (date: strin
       </div>
 
       {/* legend */}
-      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-4 text-[11px] font-bold text-gray-400">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-4 text-[11px] font-bold text-gray-500">
         <span><span className="text-ink">●</span> Lunas</span>
         <span><span className="text-amber-500">●</span> Menunggu bayar</span>
         <span><span className="text-sky-500">●</span> Bayar di tempat</span>

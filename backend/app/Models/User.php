@@ -42,6 +42,12 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    /** May open this admin page: admins all of them, staff only the ones ticked on their account. */
+    public function canOpen(string $permission): bool
+    {
+        return $this->isAdmin() || ($this->role === 'staff' && in_array($permission, $this->permissions ?? [], true));
+    }
+
     public function bookings()
     {
         return $this->hasMany(Booking::class);

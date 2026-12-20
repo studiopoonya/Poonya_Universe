@@ -63,7 +63,7 @@ export default function QrisPanel({ qrString, amount, expiresAt, orderId }: Prop
         </a>
       )}
 
-      <p className="text-xs font-semibold text-gray-400 mt-3 leading-relaxed max-w-xs mx-auto">
+      <p className="text-xs font-semibold text-gray-500 mt-3 leading-relaxed max-w-xs mx-auto">
         Scan pakai GoPay, OVO, DANA, ShopeePay, atau m-banking.
         Bayar dari HP ini? Simpan QR, lalu pilih <strong>scan dari galeri</strong> di aplikasimu.
       </p>

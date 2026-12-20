@@ -34,7 +34,7 @@ export function activityIcon(a: ActivityItem): string {
 /** One line per event: icon, what happened, who, and how long ago (exact time on hover). */
 export default function ActivityFeed({ items, detailed = false }: { items: ActivityItem[]; detailed?: boolean }) {
   if (items.length === 0) {
-    return <p className="px-6 py-8 text-center text-sm font-bold text-gray-300">Belum ada aktivitas.</p>
+    return <p className="px-6 py-8 text-center text-sm font-bold text-gray-500">Belum ada aktivitas.</p>
   }
 
   return (
@@ -50,7 +50,7 @@ export default function ActivityFeed({ items, detailed = false }: { items: Activ
               <p className={`text-sm font-bold [overflow-wrap:anywhere] ${a.level === 'error' ? 'text-rose-700' : a.level === 'warning' ? 'text-amber-800' : 'text-ink'}`}>
                 {a.description}
               </p>
-              <p className="text-[11px] font-semibold text-gray-400 mt-0.5">
+              <p className="text-[11px] font-semibold text-gray-500 mt-0.5">
                 {a.actor ?? 'Sistem'} · <time dateTime={a.created_at} title={format(at, 'd MMM yyyy, HH:mm:ss', { locale: idLocale })}>
                   {detailed ? format(at, 'd MMM yyyy, HH:mm', { locale: idLocale }) : formatDistanceToNow(at, { addSuffix: true, locale: idLocale })}
                 </time>
