@@ -96,6 +96,43 @@ class AttendanceTest extends TestCase
         $this->assertSame(0, $row('2027-01-05 01:05')->earlyLeaveMinutes());
     }
 
+    public function test_a_staff_account_is_linked_to_the_attendance_list(): void
+    {
+        $sari    = $this->employee();
+        $admin   = $this->admin();
+        $account = fn (string $name, array $attendance) => $this->asUser($admin)->postJson('/api/admin/accounts', [
+            'name' => $name, 'email' => strtolower($name) . '@x.co', 'password' => 'rahasia123', 'role' => 'staff', 'permissions' => ['bookings'], 'attendance' => $attendance,
+        ]);
+        $hours = [1 => ['start' => '10:00', 'end' => '18:00']];
+        $me    = fn (int $userId) => $this->asUser(\App\Models\User::find($userId))->getJson('/api/attendance/kiosk', ['X-Attendance-Device' => $this->device])->assertOk()->json('me');
+
+        $account('Yodi', ['mode' => 'new', 'pin' => '12', 'schedule' => $hours])->assertJsonValidationErrors('attendance.pin');
+        $this->assertDatabaseMissing('users', ['name' => 'Yodi']);
+        $yodi = $account('Yodi', ['mode' => 'new', 'pin' => '5678', 'schedule' => $hours])->assertCreated()->json('id');
+        $e    = Employee::where('user_id', $yodi)->sole();
+        $this->assertSame(['name' => 'Yodi', 'employee_id' => $e->id], $me($yodi));
+        $this->clock($e, 'in', '5678')->assertOk()->assertJson(['name' => 'Yodi']);
+
+        // Already on the list: pick that name instead of adding a second one
+        $account('Sari', ['mode' => 'new', 'pin' => '1111', 'schedule' => $hours])->assertStatus(422);
+        $this->assertDatabaseMissing('users', ['name' => 'Sari']);
+        $sariId = $account('Sari', ['mode' => 'existing', 'employee_id' => $sari->id])->assertCreated()->json('id');
+        $this->assertSame($sari->id, $me($sariId)['employee_id']);
+        $account('Lain', ['mode' => 'existing', 'employee_id' => $sari->id])->assertStatus(422);
+
+        // Saving other details keeps the link; "tidak ikut absen" removes only the link
+        $this->asUser($admin)->putJson("/api/admin/accounts/{$sariId}", ['name' => 'Sari B'])->assertOk();
+        $this->assertSame($sariId, $sari->fresh()->user_id);
+        $this->asUser($admin)->putJson("/api/admin/accounts/{$sariId}", ['attendance' => ['mode' => 'none']])->assertOk();
+        $this->assertNull($me($sariId)['employee_id']);
+
+        // Deleting the account keeps the attendance history; admins and guests have no "me"
+        $this->asUser($admin)->deleteJson("/api/admin/accounts/{$yodi}")->assertOk();
+        $this->assertNull($e->fresh()->user_id);
+        $this->assertSame(1, $e->attendances()->count());
+        $this->assertNull($me($admin->id));
+    }
+
     public function test_only_a_registered_tablet_gets_in(): void
     {
         $e = $this->employee();

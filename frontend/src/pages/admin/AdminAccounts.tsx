@@ -4,6 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Pencil, Trash2, ShieldCheck, User, X, Eye, EyeOff } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '@/lib/axios'
+import Select from '@/components/ui/Select'
+import ScheduleFields, { type Schedule } from '@/components/admin/attendance/ScheduleFields'
 import { confirmDialog } from '@/components/ui/ConfirmDialog'
 import { format } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
@@ -17,6 +19,8 @@ interface Account {
   role: 'admin' | 'staff'
   permissions: string[] | null
   two_factor_enabled?: boolean
+  /** This person on the attendance list */
+  employee: { id: number; name: string } | null
   created_at: string
 }
 
@@ -63,6 +67,22 @@ function AccountModal({
   )
   const [showPass, setShowPass] = useState(false)
 
+  // "Absen": 'none', 'new', or the id of someone already on the attendance list
+  const linked = account?.employee ? String(account.employee.id) : 'none'
+  const [absen, setAbsen]       = useState(isEdit ? linked : 'new')
+  const [pin, setPin]           = useState('')
+  const [schedule, setSchedule] = useState<Schedule>({})
+  const { data: people } = useQuery<{ employees: { id: number; name: string; is_active: boolean; user: unknown }[] }>({
+    queryKey: ['admin', 'attendance', 'employees'],
+    queryFn: () => api.get('/admin/attendance/employees').then((r) => r.data),
+  })
+  const absenOptions = [
+    { value: 'new', label: 'Ikut absen, daftarkan baru' },
+    ...(people?.employees ?? []).filter((p) => String(p.id) === linked || (!p.user && p.is_active))
+      .map((p) => ({ value: String(p.id), label: `Ikut absen sebagai ${p.name}` })),
+    { value: 'none', label: 'Tidak ikut absen' },
+  ]
+
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) =>
     setForm(f => ({ ...f, [k]: v }))
 
@@ -82,6 +102,11 @@ function AccountModal({
         role:        data.role,
         permissions: data.role === 'admin' ? null : data.permissions,
         ...(data.password ? { password: data.password } : {}),
+        ...(data.role === 'staff' && !(isEdit && absen === linked) ? {
+          attendance: absen === 'new' ? { mode: 'new', pin, schedule }
+            : absen === 'none' ? { mode: 'none' }
+            : { mode: 'existing', employee_id: Number(absen) },
+        } : {}),
       }
       return isEdit
         ? (await api.put(`/admin/accounts/${account.id}`, payload)).data
@@ -89,6 +114,7 @@ function AccountModal({
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'accounts'] })
+      qc.invalidateQueries({ queryKey: ['admin', 'attendance'] })
       toast.success(isEdit ? 'Akun diperbarui.' : 'Akun dibuat.')
       onClose()
     },
@@ -241,6 +267,35 @@ function AccountModal({
               </motion.div>
             )}
           </AnimatePresence>
+
+          {/* attendance (staff only) */}
+          {form.role === 'staff' && (
+            <div className="space-y-3">
+              <div>
+                <p className="text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-2">Absen</p>
+                <Select value={absen} onChange={setAbsen} options={absenOptions} />
+                <p className="text-xs font-bold text-gray-500 mt-2">
+                  {absen === 'new' ? 'Namanya masuk ke daftar absen. Saat login, menu Absen langsung membuka namanya.'
+                    : absen !== 'none' ? 'Saat login, menu Absen langsung membuka namanya. PIN dan jam kerja diatur di Absen Staff, tab Staff.'
+                    : linked !== 'none' ? `${account!.employee!.name} tetap ada di daftar absen, tapi tidak tersambung ke akun ini.`
+                    : 'Akun ini hanya untuk membuka admin panel.'}
+                </p>
+              </div>
+              {absen === 'new' && (
+                <>
+                  <div>
+                    <label htmlFor="account-pin" className="block text-sm font-extrabold text-ink mb-1">PIN absen (4 sampai 6 angka)</label>
+                    <input
+                      id="account-pin" required inputMode="numeric" autoComplete="off" pattern="\d{4,6}" title="4 sampai 6 angka" maxLength={6}
+                      value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} className={inputClass}
+                    />
+                    <p className="text-xs font-bold text-gray-500 mt-1">Berbeda dari password login. Dipakai setiap kali absen.</p>
+                  </div>
+                  <ScheduleFields schedule={schedule} onChange={setSchedule} />
+                </>
+              )}
+            </div>
+          )}
 
           {/* actions */}
           <div className="flex gap-3 pt-2">
@@ -409,7 +464,12 @@ export default function AdminAccounts() {
                       ))
                     ) : (
                       <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 border-2 border-gray-200">
-                        No Access
+                        Hanya Dashboard
+                      </span>
+                    )}
+                    {acc.role === 'staff' && (
+                      <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border-2 ${acc.employee ? 'bg-green-50 text-green-700 border-green-300' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
+                        {acc.employee ? `Absen: ${acc.employee.name}` : 'Tidak ikut absen'}
                       </span>
                     )}
                   </div>

@@ -145,7 +145,7 @@ class AttendanceController extends Controller
 
     public function employees(): JsonResponse
     {
-        return response()->json(['tolerance' => Attendance::tolerance(), 'employees' => Employee::orderByDesc('is_active')->orderBy('name')->get()]);
+        return response()->json(['tolerance' => Attendance::tolerance(), 'employees' => Employee::with('user:id,name,email')->orderByDesc('is_active')->orderBy('name')->get()]);
     }
 
     public function storeEmployee(Request $request): JsonResponse
@@ -226,21 +226,14 @@ class AttendanceController extends Controller
         $data = $request->validate([
             'name'             => ['required', 'string', 'max:100'],
             'position'         => ['nullable', 'string', 'max:100'],
-            'pin'              => [$employee ? 'nullable' : 'required', 'string', 'regex:/^\d{4,6}$/'],
+            'pin'              => [$employee ? 'nullable' : 'required', 'string', Employee::PIN_RULE],
             'is_active'        => ['required', 'boolean'],
             'schedule'         => ['present', 'array'],
             'schedule.*.start' => ['required', 'date_format:H:i'],
             'schedule.*.end'   => ['required', 'date_format:H:i'],
-        ], ['pin.regex' => 'PIN harus 4 sampai 6 angka.', 'pin.required' => 'Isi PIN.', 'schedule.*' => 'Jam kerja belum lengkap.']);
+        ], Employee::MESSAGES);
 
-        $schedule = [];
-        foreach ($data['schedule'] as $day => $hours) {
-            abort_unless(in_array((int) $day, range(1, 7), true), 422, 'Hari kerja tidak valid.');
-            abort_if($hours['start'] === $hours['end'], 422, 'Jam masuk dan pulang tidak boleh sama.');
-            $schedule[(int) $day] = ['start' => $hours['start'], 'end' => $hours['end']];
-        }
-        ksort($schedule);
-        $data['schedule'] = $schedule;
+        $data['schedule'] = Employee::cleanSchedule($data['schedule']);
 
         return $data;
     }

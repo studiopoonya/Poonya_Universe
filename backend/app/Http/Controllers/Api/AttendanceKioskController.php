@@ -20,8 +20,15 @@ class AttendanceKioskController extends Controller
         $rows   = Attendance::where('date', $date)->get()->keyBy('employee_id');
         $closed = Employee::closedDates($date, $date);
 
+        // Staff signed in to the admin panel in this browser: the page opens on their own name
+        $user = auth('sanctum')->user();
+        $me   = $user?->role === 'staff'
+            ? ['name' => $user->name, 'employee_id' => $user->employee?->is_active ? $user->employee->id : null]
+            : null;
+
         return response()->json([
             'now'       => now()->toIso8601String(),
+            'me'        => $me,
             'employees' => Employee::where('is_active', true)->orderBy('name')->get()->map(function (Employee $e) use ($rows, $date, $closed) {
                 $a = $rows->get($e->id);
 

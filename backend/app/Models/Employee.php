@@ -7,13 +7,40 @@ use Illuminate\Database\Eloquent\Model;
 
 class Employee extends Model
 {
-    protected $fillable = ['name', 'position', 'pin', 'schedule', 'active_from', 'is_active'];
+    protected $fillable = ['user_id', 'name', 'position', 'pin', 'schedule', 'active_from', 'is_active'];
 
     protected $hidden = ['pin'];
+
+    public const PIN_RULE = 'regex:/^\d{4,6}$/';
+
+    public const MESSAGES = ['pin.regex' => 'PIN harus 4 sampai 6 angka.', 'pin.required' => 'Isi PIN.', 'schedule.*' => 'Jam kerja belum lengkap.'];
 
     protected function casts(): array
     {
         return ['pin' => 'hashed', 'schedule' => 'array', 'is_active' => 'boolean'];
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Check and tidy working hours from a form. Keys 1 (Monday) to 7 (Sunday).
+     *
+     * @param  array<int|string, array{start: string, end: string}>  $days
+     */
+    public static function cleanSchedule(array $days): array
+    {
+        $schedule = [];
+        foreach ($days as $day => $hours) {
+            abort_unless(in_array((int) $day, range(1, 7), true), 422, 'Hari kerja tidak valid.');
+            abort_if($hours['start'] === $hours['end'], 422, 'Jam masuk dan pulang tidak boleh sama.');
+            $schedule[(int) $day] = ['start' => $hours['start'], 'end' => $hours['end']];
+        }
+        ksort($schedule);
+
+        return $schedule;
     }
 
     public function attendances()

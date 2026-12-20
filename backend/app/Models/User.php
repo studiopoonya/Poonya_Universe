@@ -48,6 +48,12 @@ class User extends Authenticatable
         return $this->isAdmin() || ($this->role === 'staff' && in_array($permission, $this->permissions ?? [], true));
     }
 
+    /** This person on the attendance list, if linked. */
+    public function employee()
+    {
+        return $this->hasOne(Employee::class);
+    }
+
     public function bookings()
     {
         return $this->hasMany(Booking::class);

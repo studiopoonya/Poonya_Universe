@@ -22,6 +22,11 @@ const minutesText = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} jam ${m % 6
 
 const greeting = (h: number) => (h < 4 ? 'Selamat malam' : h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam')
 
+/** Signed in to the admin panel in this browser with a staff account */
+const isStaffAccount = (): boolean => {
+  try { return !!localStorage.getItem('token') && JSON.parse(localStorage.getItem('user') || 'null')?.role === 'staff' } catch { return false }
+}
+
 const deviceHeaders = () => ({ 'X-Attendance-Device': getAttendanceDevice()?.token ?? '' })
 
 /** Clock-in page for the studio tablet: pick a name, enter the PIN, the camera takes a selfie. */
@@ -32,7 +37,7 @@ export default function AttendanceKioskPage() {
   const [offset, setOffset] = useState(0) // server clock minus tablet clock
   const [now, setNow]       = useState(() => Date.now())
 
-  const { data, error, isLoading, refetch } = useQuery<{ now: string; employees: KioskEmployee[] }, any>({
+  const { data, error, isLoading, refetch } = useQuery<{ now: string; me: { name: string; employee_id: number | null } | null; employees: KioskEmployee[] }, any>({
     queryKey: ['attendance-kiosk'],
     queryFn: async () => {
       const r = await api.get('/attendance/kiosk', { headers: deviceHeaders() })
@@ -48,6 +53,14 @@ export default function AttendanceKioskPage() {
     const t = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t)
   }, [])
+  // Signed-in staff start on their own name, once; "Ganti nama" still leads to everyone
+  const opened = useRef(false)
+  useEffect(() => {
+    if (!data || opened.current) return
+    opened.current = true
+    const me = data.employees.find((e) => e.id === data.me?.employee_id)
+    if (me && (me.state === 'none' || me.state === 'working')) setPicked(me)
+  }, [data])
   useEffect(() => {
     if (!result) return
     const t = setTimeout(() => setResult(null), 5000)
@@ -62,8 +75,10 @@ export default function AttendanceKioskPage() {
   if (!getAttendanceDevice() || error?.response?.status === 403) {
     body = (
       <Message title="Perangkat ini belum didaftarkan">
-        Supaya staff hanya bisa absen di studio, admin perlu mendaftarkan perangkat ini dulu. Cukup sekali.
-        <a href="/admin/attendance?tab=tablet" className="mt-5 block px-5 py-3 rounded-2xl border-2 border-ink bg-brand-500 text-white font-extrabold shadow-cartoon-sm">Daftarkan perangkat ini</a>
+        {isStaffAccount()
+          ? 'Absen hanya bisa dari perangkat studio yang didaftarkan. Minta admin login di browser ini dan mendaftarkannya. Cukup sekali.'
+          : 'Supaya staff hanya bisa absen di studio, admin perlu mendaftarkan perangkat ini dulu. Cukup sekali.'}
+        {!isStaffAccount() && <a href="/admin/attendance?tab=tablet" className="mt-5 block px-5 py-3 rounded-2xl border-2 border-ink bg-brand-500 text-white font-extrabold shadow-cartoon-sm">Daftarkan perangkat ini</a>}
       </Message>
     )
   } else if (result) {
@@ -109,6 +124,11 @@ export default function AttendanceKioskPage() {
             <p className="text-base font-bold mt-2">{format(time, 'EEEE, d MMMM yyyy', { locale: idLocale })}</p>
           </div>
         </section>
+        {data.me && !data.me.employee_id && (
+          <p className="mt-6 text-base font-bold text-amber-700 bg-amber-50 border-2 border-amber-300 rounded-2xl px-4 py-3">
+            Akun {data.me.name} belum ikut absen. Minta admin mengaturnya di menu Akun.
+          </p>
+        )}
         <ul className={`grid gap-5 mt-8 ${data.employees.length > 1 ? 'md:grid-cols-2' : ''}`}>
           {data.employees.map((e) => {
             const open = e.state === 'none' || e.state === 'working'
