@@ -181,14 +181,35 @@ export default function AdminLayout() {
                       </NavLink>
                     )
                   })}
+                  {/* Staff clock in on the tablet page; the hours themselves (Absen Staff) are for admins */}
+                  {group === 'Utama' && user && !isAdmin && (
+                    <a
+                      href="/absen" target="_blank" rel="noreferrer"
+                      className="flex items-center gap-3 px-4 py-2 rounded-2xl text-sm font-extrabold transition-all duration-100 border-2 text-gray-500 border-transparent hover:bg-surface-subtle hover:text-ink hover:border-ink hover:shadow-cartoon-sm"
+                    >
+                      <UserCheck className="w-[18px] h-[18px] shrink-0" strokeWidth={2.5} />
+                      Absen
+                    </a>
+                  )}
                 </div>
               </div>
             )
           })}
         </nav>
 
-        {/* Logout */}
+        {/* Who is signed in, and logout */}
         <div className="px-3 py-2.5 border-t-3 border-ink space-y-0.5">
+          {user && (
+            <div className="flex items-center gap-3 px-4 py-2">
+              <span aria-hidden="true" className="w-9 h-9 shrink-0 rounded-xl border-2 border-ink bg-brand-50 text-brand-600 text-sm font-extrabold flex items-center justify-center">
+                {user.name?.trim().charAt(0).toUpperCase()}
+              </span>
+              <p className="min-w-0">
+                <span className="block text-sm font-extrabold text-ink truncate" title={user.email}>{user.name}</span>
+                <span className="block text-xs font-bold text-gray-500">Login sebagai {isAdmin ? 'Admin' : 'Staff'}</span>
+              </p>
+            </div>
+          )}
           <NavLink
             to="/admin/security"
             className={({ isActive }) =>

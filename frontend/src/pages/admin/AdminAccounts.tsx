@@ -219,13 +219,13 @@ function AccountModal({
                       <button
                         key={p.key} type="button"
                         onClick={() => togglePerm(p.key)}
-                        className={`flex items-center gap-2 px-3 py-2 rounded-xl border-2 text-sm font-extrabold transition-all duration-100 ${
+                        className={`flex items-center text-left gap-2 px-3 py-2 rounded-xl border-2 text-sm font-extrabold transition-all duration-100 ${
                           checked
                             ? 'border-brand-500 bg-brand-50 text-brand-500'
                             : 'border-ink bg-white text-gray-500 hover:border-brand-300'
                         }`}
                       >
-                        <div className={`w-4 h-4 rounded-md border-2 flex items-center justify-center transition-colors ${
+                        <div className={`w-4 h-4 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors ${
                           checked ? 'border-brand-500 bg-brand-500' : 'border-gray-300'
                         }`}>
                           {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -237,7 +237,7 @@ function AccountModal({
                     )
                   })}
                 </div>
-                <p className="text-[10px] font-bold text-gray-500 mt-2">Dashboard selalu bisa diakses oleh staff.</p>
+                <p className="text-xs font-bold text-gray-500 mt-2">Dashboard selalu bisa dibuka staff. Pendapatan di sana hanya terlihat kalau Laporan Keuangan dicentang.</p>
               </motion.div>
             )}
           </AnimatePresence>
