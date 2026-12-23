@@ -75,13 +75,13 @@ class AttendanceController extends Controller
                     $r['izin'], $r['sakit'], $r['absent'], $r['incomplete']], ';');
             }
             fwrite($out, "\n");
-            fputcsv($out, ['Nama', 'Tanggal', 'Status', 'Jadwal', 'Masuk', 'Pulang', 'Jam Kerja', 'Telat (menit)', 'Pulang Cepat (menit)', 'Catatan', 'Dikoreksi Oleh'], ';');
+            fputcsv($out, ['Nama', 'Tanggal', 'Status', 'Jadwal', 'Masuk', 'Pulang', 'Jam Kerja', 'Telat (menit)', 'Pulang Cepat (menit)', 'Catatan', 'Cerita Hari Ini', 'Dikoreksi Oleh'], ';');
             foreach ($rows as $r) {
                 foreach ($r['days'] as $d) {
                     if ($d['state'] === 'off') continue;
                     $a = $d['record'];
                     fputcsv($out, [Csv::text($r['name']), $d['date'], self::STATE_LABEL[$d['state']], $d['shift'] ? "{$d['shift']['start']} - {$d['shift']['end']}" : '',
-                        $a['clock_in'] ?? '', $a['clock_out'] ?? '', $hours($a['worked_minutes'] ?? null), $a['late_minutes'] ?? 0, $a['early_minutes'] ?? 0, Csv::text($a['note'] ?? ''), Csv::text($a['edited_by'] ?? '')], ';');
+                        $a['clock_in'] ?? '', $a['clock_out'] ?? '', $hours($a['worked_minutes'] ?? null), $a['late_minutes'] ?? 0, $a['early_minutes'] ?? 0, Csv::text($a['note'] ?? ''), Csv::text($a['report'] ?? ''), Csv::text($a['edited_by'] ?? '')], ';');
                 }
             }
             fclose($out);

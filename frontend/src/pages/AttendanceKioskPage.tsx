@@ -200,6 +200,9 @@ function Message({ title, children }: { title: string; children: React.ReactNode
 }
 
 const IDLE_MS = 60_000
+const IDLE_WRITING_MS = 5 * 60_000 // someone writing the story may stop to think
+const REPORT_MIN = 3
+const REPORT_MAX = 1000
 
 function ClockForm({ employee, nowHm, onBack, onDone }: { employee: KioskEmployee; nowHm: string; onBack: () => void; onDone: (r: Result) => void }) {
   const action = employee.state === 'working' ? 'out' : 'in'
@@ -209,6 +212,7 @@ function ClockForm({ employee, nowHm, onBack, onDone }: { employee: KioskEmploye
   const [error, setError]     = useState('')
   const [sending, setSending] = useState(false)
   const [early, setEarly]     = useState(false) // asked once: leaving before the shift ends
+  const [report, setReport]   = useState('')    // clock-out only: how the day went
 
   useEffect(() => {
     let stream: MediaStream | undefined
@@ -228,9 +232,9 @@ function ClockForm({ employee, nowHm, onBack, onDone }: { employee: KioskEmploye
   // Nobody touches the screen: back to the names, so the next person doesn't clock in for this one
   useEffect(() => {
     if (sending) return
-    const t = setTimeout(onBack, IDLE_MS)
+    const t = setTimeout(onBack, report.trim() ? IDLE_WRITING_MS : IDLE_MS)
     return () => clearTimeout(t)
-  }, [pin, sending, error, early, onBack])
+  }, [pin, sending, error, early, report, onBack])
 
   const takePhoto = () => new Promise<Blob | null>((resolve) => {
     const v = video.current
@@ -259,6 +263,7 @@ function ClockForm({ employee, nowHm, onBack, onDone }: { employee: KioskEmploye
       body.append('pin', pin)
       body.append('action', action)
       body.append('photo', photo, 'selfie.jpg')
+      if (action === 'out') body.append('report', report.trim())
       const r = await api.post('/attendance/clock', body, { headers: { 'Content-Type': 'multipart/form-data', ...deviceHeaders() } })
       onDone(r.data)
     } catch (err: any) {
@@ -272,12 +277,17 @@ function ClockForm({ employee, nowHm, onBack, onDone }: { employee: KioskEmploye
   const key = 'h-14 rounded-2xl border-2 border-ink bg-white text-xl font-extrabold text-ink shadow-cartoon-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50 flex items-center justify-center'
   const press = (d: string) => { setError(''); setPin((p) => (p.length < 6 ? p + d : p)) }
   const erase = () => setPin((p) => p.slice(0, -1))
-  const ready = pin.length >= 4 && camera === 'ready' && !sending
+  const ready = pin.length >= 4 && camera === 'ready' && !sending && (action === 'in' || report.trim().length >= REPORT_MIN)
 
   // A real keyboard works too
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (sending || e.ctrlKey || e.metaKey || e.altKey) return
+      // Typing the story: Enter (or Esc) finishes it, so the next digits go to the PIN; Shift+Enter is a new line
+      if (e.target instanceof HTMLTextAreaElement) {
+        if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey)) { e.preventDefault(); e.target.blur() }
+        return
+      }
       if (/^[0-9]$/.test(e.key)) { if (!e.repeat) press(e.key) }
       else if (e.key === 'Backspace') { e.preventDefault(); erase() }
       else if (e.key === 'Escape') onBack()
@@ -306,6 +316,19 @@ function ClockForm({ employee, nowHm, onBack, onDone }: { employee: KioskEmploye
         <div className="max-w-sm w-full mx-auto">
           <h1 className="text-2xl font-extrabold text-ink [overflow-wrap:anywhere]">{employee.name}</h1>
           <p className="text-base font-bold text-gray-600 mb-4">{action === 'in' ? 'Absen masuk. Lihat ke kamera, lalu isi PIN.' : `Absen pulang. Tadi masuk jam ${employee.clock_in}.`}</p>
+
+          {action === 'out' && (
+            <div className="mb-4">
+              <label htmlFor="clock-report" className="block text-base font-extrabold text-ink mb-1">Ceritakan hari ini. Apakah ada kendala?</label>
+              <textarea
+                id="clock-report" rows={3} maxLength={REPORT_MAX} disabled={sending} value={report}
+                onChange={(e) => { setError(''); setReport(e.target.value) }}
+                placeholder="Misalnya: ramai, printer sempat macet, stok kertas tinggal sedikit"
+                className="w-full rounded-2xl border-2 border-ink bg-white px-4 py-3 text-base font-semibold text-ink placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-brand-500/30 resize-none"
+              />
+              <p className="text-sm font-bold text-gray-500 mt-1">Wajib diisi. Selesai menulis, tekan Enter, lalu isi PIN.</p>
+            </div>
+          )}
 
           <div aria-label={`PIN, ${pin.length} angka terisi`} className="h-14 rounded-2xl border-2 border-ink bg-white flex items-center justify-center gap-3 mb-3">
             {pin ? [...pin].map((_, i) => <span key={i} className="w-3.5 h-3.5 rounded-full bg-ink" />) : <span className="text-base font-bold text-gray-500">PIN</span>}

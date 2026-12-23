@@ -17,6 +17,8 @@ export interface AttendanceRecord {
   early_minutes: number
   worked_minutes: number | null
   note: string | null
+  /** What the staff wrote when clocking out */
+  report: string | null
   /** Admin who filled in or corrected this day by hand */
   edited_by: string | null
 }

@@ -101,6 +101,12 @@ export default function RecordModal({ person, date, today, row, onClose }: { per
             <StateBadge state={row.state} />
             {r?.note && <span className="text-sm font-bold text-gray-600 [overflow-wrap:anywhere]">{r.note}</span>}
           </div>
+          {r?.report && (
+            <div className="rounded-2xl border-2 border-ink/15 bg-surface-subtle px-4 py-3">
+              <p className="text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-1">Cerita hari ini</p>
+              <p className="text-sm font-semibold text-ink whitespace-pre-line [overflow-wrap:anywhere]">{r.report}</p>
+            </div>
+          )}
           {canClock && (
             <>
               <p className="text-sm font-semibold text-gray-600">Staff bisa absen jam berapa pun di halaman absen. Selfie dan jamnya terisi otomatis di sini.</p>

@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\{ActivityLog, Attendance, ClosedDate, Employee};
+use App\Notifications\AttendanceAlert;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -38,10 +41,10 @@ class AttendanceTest extends TestCase
         return Employee::findOrFail($id);
     }
 
-    private function clock(Employee $e, string $action, string $pin = '1234', ?string $device = null): TestResponse
+    private function clock(Employee $e, string $action, string $pin = '1234', ?string $device = null, ?string $report = 'Aman, tidak ada kendala.'): TestResponse
     {
         return $this->post('/api/attendance/clock',
-            ['employee_id' => $e->id, 'pin' => $pin, 'action' => $action, 'photo' => UploadedFile::fake()->image('s.jpg', 480, 360)],
+            ['employee_id' => $e->id, 'pin' => $pin, 'action' => $action, 'photo' => UploadedFile::fake()->image('s.jpg', 480, 360)] + ($action === 'out' && $report !== null ? ['report' => $report] : []),
             ['X-Attendance-Device' => $device ?? $this->device, 'Accept' => 'application/json']);
     }
 
@@ -177,6 +180,46 @@ class AttendanceTest extends TestCase
         // Not a workday: never late
         $this->goTo('2027-01-09 13:00');
         $this->clock($a, 'in')->assertOk()->assertJson(['late_minutes' => 0]);
+    }
+
+    public function test_clocking_out_asks_how_the_day_went_and_the_studio_gets_an_email(): void
+    {
+        Notification::fake();
+        $e = $this->employee();
+        $this->goTo('2027-01-04 10:12');
+        $this->clock($e, 'in')->assertOk();
+        Notification::assertSentTo(new AnonymousNotifiable, AttendanceAlert::class, function (AttendanceAlert $n, array $channels, AnonymousNotifiable $to) {
+            $mail = $n->toMail($to);
+            $this->assertStringContainsString('Absen Masuk', $mail->subject);
+            $this->assertStringContainsString('Telat 12 menit', implode(' ', array_map('strval', $mail->introLines)));
+            $this->assertCount(1, $mail->rawAttachments); // the selfie
+            return $to->routes['mail'] === \App\Models\User::where('role', 'admin')->pluck('email')->all(); // every admin, as nothing is set in Email
+        });
+
+        $this->goTo('2027-01-04 17:30');
+        $this->clock($e, 'out', report: null)->assertStatus(422)->assertJsonFragment(['message' => 'Ceritakan dulu hari ini, ada kendala atau tidak.']);
+        $this->clock($e, 'out', report: 'ok')->assertStatus(422);
+        $this->assertNull(Attendance::sole()->clock_out_at);
+
+        $this->clock($e, 'out', report: "Ramai.\n\nPrinter macet <b>sekali</b>.")->assertOk();
+        $this->assertSame("Ramai.\n\nPrinter macet <b>sekali</b>.", Attendance::sole()->report);
+        Notification::assertSentTimes(AttendanceAlert::class, 2);
+        Notification::assertSentTo(new AnonymousNotifiable, AttendanceAlert::class, function (AttendanceAlert $n, array $c, AnonymousNotifiable $to) {
+            $html = implode(' ', array_map('strval', $n->toMail($to)->introLines));
+            if (! str_contains($html, 'Cerita hari ini')) return false;
+            $this->assertStringContainsString('Printer macet &lt;b&gt;sekali&lt;/b&gt;', $html); // escaped
+            $this->assertStringContainsString('Pulang cepat 30 menit', $html);
+            return true;
+        });
+
+        $this->asUser($this->admin())->getJson('/api/admin/attendance/day?date=2027-01-04')->assertOk()
+            ->assertJsonFragment(['report' => "Ramai.\n\nPrinter macet <b>sekali</b>."]);
+
+        // Clocking in on a day off: no "on time" in the email
+        $this->goTo('2027-01-09 11:00'); // Saturday
+        $this->clock($e, 'in')->assertOk();
+        Notification::assertSentTo(new AnonymousNotifiable, AttendanceAlert::class, fn (AttendanceAlert $n, array $c, AnonymousNotifiable $to) =>
+            str_contains($html = implode(' ', array_map('strval', $n->toMail($to)->introLines)), 'Di luar jadwal kerja') && ! str_contains($html, 'Tepat waktu'));
     }
 
     public function test_clocking_out_after_midnight_belongs_to_the_evening_shift(): void

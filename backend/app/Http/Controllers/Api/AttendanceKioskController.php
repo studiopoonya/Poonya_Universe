@@ -3,15 +3,17 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\{Attendance, AttendanceDevice, Employee};
+use App\Models\{Attendance, AttendanceDevice, Booking, Employee};
+use App\Notifications\AttendanceAlert;
 use Illuminate\Http\{JsonResponse, Request};
-use Illuminate\Support\Facades\{DB, Hash, RateLimiter, Storage};
+use Illuminate\Support\Facades\{DB, Hash, Notification, RateLimiter, Storage};
 
 /** The clock-in page on the studio tablet. No login: only a tablet registered by an admin gets in. */
 class AttendanceKioskController extends Controller
 {
     private const PIN_TRIES        = 5;
     private const PIN_LOCK_SECONDS = 300;
+    private const REPORT_MAX       = 1000;
 
     public function index(Request $request): JsonResponse
     {
@@ -53,7 +55,12 @@ class AttendanceKioskController extends Controller
             'pin'         => ['required', 'string', 'max:6'],
             'action'      => ['required', 'in:in,out'],
             'photo'       => ['required', 'file', 'mimes:jpg,jpeg', 'max:2048'],
-        ], ['photo.*' => 'Selfie gagal diambil. Coba lagi.', 'pin.required' => 'Isi PIN dulu.']);
+            'report'      => ['exclude_unless:action,out', 'required', 'string', 'min:3', 'max:' . self::REPORT_MAX],
+        ], [
+            'photo.*' => 'Selfie gagal diambil. Coba lagi.', 'pin.required' => 'Isi PIN dulu.',
+            'report.required' => 'Ceritakan dulu hari ini, ada kendala atau tidak.', 'report.min' => 'Ceritanya terlalu pendek.',
+            'report.max' => 'Ceritanya maksimal ' . self::REPORT_MAX . ' huruf.',
+        ]);
 
         $employee = Employee::where('is_active', true)->findOrFail($data['employee_id']);
         $this->checkPin($employee, $data['pin']);
@@ -64,7 +71,7 @@ class AttendanceKioskController extends Controller
         abort_unless($path, 500, 'Selfie gagal disimpan. Coba lagi.');
 
         try {
-            $row = DB::transaction(function () use ($employee, $date, $in, $path) {
+            $row = DB::transaction(function () use ($employee, $date, $in, $path, $data) {
                 Employee::whereKey($employee->id)->lockForUpdate()->first(); // one tap at a time per person
                 $row = Attendance::where('employee_id', $employee->id)->where('date', $date)->first();
 
@@ -85,13 +92,17 @@ class AttendanceKioskController extends Controller
 
                 abort_if($row?->clock_in_at === null, 422, 'Kamu belum absen masuk hari ini.');
                 abort_if($row->clock_out_at !== null, 422, 'Kamu sudah absen pulang jam ' . $row->clock_out_at?->format('H:i') . '.');
-                $row->update(['clock_out_at' => now(), 'clock_out_photo' => $path]);
+                $row->update(['clock_out_at' => now(), 'clock_out_photo' => $path, 'report' => $data['report']]);
 
                 return $row;
             });
         } catch (\Throwable $e) {
             Storage::disk('local')->delete($path);
             throw $e;
+        }
+
+        if ($to = Booking::studioRecipients()) {
+            Notification::route('mail', $to)->notify(new AttendanceAlert($row, $data['action']));
         }
 
         return response()->json([

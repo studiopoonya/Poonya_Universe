@@ -19,7 +19,7 @@ class Attendance extends Model
 
     protected $fillable = [
         'employee_id', 'date', 'status', 'clock_in_at', 'clock_out_at', 'clock_in_photo', 'clock_out_photo',
-        'scheduled_start', 'scheduled_end', 'late_minutes', 'note', 'edited_by',
+        'scheduled_start', 'scheduled_end', 'late_minutes', 'note', 'report', 'edited_by',
     ];
 
     protected function casts(): array
@@ -90,6 +90,7 @@ class Attendance extends Model
             'early_minutes'  => $this->earlyLeaveMinutes(),
             'worked_minutes' => $this->workedMinutes(),
             'note'           => $this->note,
+            'report'         => $this->report,
             'edited_by'      => $this->edited_by,
         ];
     }
